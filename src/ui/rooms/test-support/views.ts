@@ -20,6 +20,7 @@ export function viewOf(overrides: Partial<RoomView> = {}): RoomView {
     code: "ACDEFG",
     access: "open",
     listId: "a".repeat(32),
+    hillIds: ["own-3"],
     hillId: "own-3",
     hostId: "me",
     nowMs: 1_000,

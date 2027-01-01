@@ -1,6 +1,7 @@
-import { countedPoints } from "../game/competition";
 import type { FlightPhase, RoomPlayerView, RoomScoreView, RoomView } from "./room-protocol";
 import { ROOM } from "./room-rules";
+import { hillOfRound, scheduleOf } from "./room-schedule";
+import { cupStandingsOf, hillTotal } from "./room-standings";
 import type { RoomJump, RoomPlayer, RoomState } from "./room";
 
 /** The player who leads the room now. */
@@ -20,6 +21,7 @@ interface ListedFields {
   name: string | null;
   hostName: string | null;
   hillId: string;
+  hillCount: number;
   players: number;
   connected: number;
   places: number;
@@ -34,7 +36,8 @@ export function listedFieldsOf(state: RoomState): ListedFields {
     access: state.access,
     name: state.name,
     hostName: hostNameOf(state),
-    hillId: state.hillId,
+    hillId: hillOfRound(state, state.round),
+    hillCount: scheduleOf(state).length,
     players: state.players.length,
     connected: state.players.filter((player) => player.connected).length,
     places: state.places,
@@ -59,22 +62,15 @@ export function viewFor(
     const key = one.name.toLowerCase();
     const number = (nameNumbers.get(key) ?? 0) + 1;
     nameNumbers.set(key, number);
-    const total = one.jumps.reduce(
-      (sum, jump) =>
-        sum +
-        (jump === null
-          ? 0
-          : Math.round(countedPoints({ distanceM: jump.distanceM, points: jump.points }, "fis") * 100)),
-      0,
-    );
-    return { one, number, total, tookPart: one.joinsFromRound <= state.round };
+    return { one, number, total: hillTotal(one.jumps), tookPart: one.joinsFromRound <= state.round };
   });
   const totals = ranked
     .filter((row) => row.tookPart)
     .map((row) => row.total)
     .toSorted((a, b) => b - a);
   const leader = leaderOf(state);
-  const players: RoomPlayerView[] = ranked.map(({ one, number, total, tookPart }) => ({
+  const cup = cupStandingsOf(state.players);
+  const players: RoomPlayerView[] = ranked.map(({ one, number, total, tookPart }, index) => ({
     id: one.shortId,
     name: one.name,
     number,
@@ -86,6 +82,9 @@ export function viewFor(
     scores: one.jumps.map(scoreViewOf),
     totalPoints: total / 100,
     place: tookPart ? totals.indexOf(total) + 1 : null,
+    cupPoints: cup[index]?.cupPoints ?? 0,
+    cupPlace: cup[index]?.cupPlace ?? null,
+    lastCupPoints: cup[index]?.lastCupPoints ?? 0,
     own: player !== null && one.id === player,
     silenced: state.silenced.includes(one.id),
   }));
@@ -100,7 +99,9 @@ export function viewFor(
     listId: state.access === "hidden" ? null : state.id,
     phase: state.phase,
     round: state.round,
-    hillId: state.hillId,
+    hillIds: state.hillIds,
+    doubleCup: state.doubleCup,
+    hillId: hillOfRound(state, state.round),
     hostId: leader?.shortId ?? null,
     leaderUntilMs: state.leaderTakeoverAtMs,
     nextRoundAtMs: state.phase === "between" ? state.nextRoundAtMs : null,

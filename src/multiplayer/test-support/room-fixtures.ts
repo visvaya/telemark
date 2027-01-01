@@ -1,6 +1,6 @@
 import { CHALLENGE_REVISION } from "../../challenge/challenge-rules";
-import { challengeHill } from "../../challenge/jump-check";
 import type { JumpCheck } from "../../challenge/jump-check";
+import { OWN_HILLS } from "../../game/hill-choice";
 import { ROOM } from "../room-rules";
 import { isRoomStateShape } from "../room-shape";
 import { createRoom, decide, type RoomDecision, type RoomDeps, type RoomEvent, type RoomState } from "../room";
@@ -34,7 +34,7 @@ export function depsAt(nowMs: number, overrides: Partial<RoomDeps> = {}): RoomDe
     newSeed: SEED,
     revision: CHALLENGE_REVISION,
     checkJump: fakeCheck,
-    isHill: (hillId) => challengeHill(hillId) !== null,
+    hillIds: OWN_HILLS.map((hill) => hill.id),
     framesOf: (inputs) => JUMPS[inputs]?.frames ?? null,
     ...overrides,
   };

@@ -3,7 +3,8 @@ import { challengeHill } from "../../challenge/jump-check";
 import type { HillChoice } from "../../game/hill-choice";
 import type { ConnectionPhase } from "../../multiplayer/room-connection";
 import type { RoomPlayerView, RoomRefusal, RoomScoreView, RoomView } from "../../multiplayer/room-protocol";
-import { ROOM, lastJumpStartMs } from "../../multiplayer/room-rules";
+import { lastJumpStartMs } from "../../multiplayer/room-rules";
+import { roundOnHill, roundsInAll } from "../../multiplayer/room-schedule";
 import { ROOMS_TEXT, UI_TEXT } from "../../text/ui-text";
 import type { BackAction } from "../back-action";
 import type { JumpHooks } from "../challenge-run";
@@ -73,8 +74,9 @@ export interface RoomScene {
 
 const room = (...notices: RoomJumpNotice[]): RoomJumpPlan => ({ screen: "room", notices });
 
+/** The score of a round of the hill the view shows. */
 const ownScoreOf = (own: RoomPlayerView | null, round: number): RoomScoreView | null =>
-  own === null ? null : (own.scores[round - 1] ?? null);
+  own === null ? null : (own.scores[roundOnHill(round) - 1] ?? null);
 
 const jumpPlan = (
   hill: HillChoice,
@@ -160,7 +162,7 @@ function planInRound(view: RoomView, ownJump: OwnJump | null, own: RoomPlayerVie
   const round = view.round;
   if (own === null) return room();
   if (own.joinsFromRound > round) {
-    if (own.joinsFromRound > ROOM.ROUND_COUNT) return room({ kind: "fromRematch" });
+    if (own.joinsFromRound > roundsInAll(view)) return room({ kind: "fromRematch" });
     return room({ kind: "fromRound", round: own.joinsFromRound });
   }
   const seed = view.seed;
@@ -201,7 +203,7 @@ const signatureOf = (row: Omit<LivePlateRow, "id" | "name">): string =>
 
 /** A player's state in the plate: their distance once scored, then their connection and what they do. */
 function liveRowOf(player: RoomPlayerView, view: RoomView): LivePlateRow {
-  const score = player.scores[view.round - 1] ?? null;
+  const score = player.scores[roundOnHill(view.round) - 1] ?? null;
   const base = { id: player.id, name: player.name, number: player.number };
   if (score !== null) {
     return { ...base, state: "distance", distanceM: score.distanceM, fell: score.fell };

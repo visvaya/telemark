@@ -15,6 +15,7 @@ const listedOf = (roomId: string, request: CreateRoomRequest) => {
     name: request.name,
     hostName: null,
     hillId: request.hillId,
+    hillCount: 1,
     players: 0,
     connected: 0,
     places: request.places,

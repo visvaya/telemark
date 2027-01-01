@@ -14,7 +14,16 @@ import {
 import { chatEvent } from "./room-chat";
 import { leaderOf, listedFieldsOf } from "./room-observe";
 import { noticesBetween } from "./room-notices";
-import { expiredHolds, finishRoundIfDone, isParticipant, jumpAt, roundDeadlineMs, startRound } from "./room-round";
+import {
+  expiredHolds,
+  finishRoundIfDone,
+  isParticipant,
+  jumpAt,
+  noJumps,
+  roundDeadlineMs,
+  startRound,
+} from "./room-round";
+import { finishedHills, hillIndexOf, hillOfRound, roundOnHill, roundsInAll } from "./room-schedule";
 import {
   normalizeLeadership,
   passLeaderAt,
@@ -63,8 +72,10 @@ export interface RoomPlayer {
   joinedAtMs: number;
   /** The first round the player takes part in; later than the running one for a late arrival. */
   joinsFromRound: number;
-  /** One jump per round of the room, null for a round the player did not jump. */
+  /** One jump per round of the hill being jumped or just over, null for a round the player did not jump. */
   jumps: readonly (RoomJump | null)[];
+  /** One entry per finished hill: the place, or null for a hill the player made no jump on. */
+  hillPlaces: readonly (number | null)[];
   /** Keyed hash of the network the player came from, never the address. */
   network: string | null;
 }
@@ -108,7 +119,10 @@ export interface RoomState {
   createdAtMs: number;
   phase: RoomPhase;
   ended: boolean;
-  hillId: string;
+  /** The ticked hills, in the order of the hill list; at least one. */
+  hillIds: readonly string[];
+  /** Whether the hills are jumped twice over. */
+  doubleCup: boolean;
   /** The player who leads the room now. */
   hostId: string | null;
   /** When the leader's connection was lost; null while the leader is connected. */
@@ -121,7 +135,7 @@ export interface RoomState {
   leaderActAtMs: number;
   /** Between the rounds: when the next one starts by itself; null otherwise. */
   nextRoundAtMs: number | null;
-  /** The round running or last run; 0 in the lobby. */
+  /** The round running or last run, counted through all hills; 0 in the lobby. */
   round: number;
   roundStartedAtMs: number | null;
   roundSeed: number | null;
@@ -163,8 +177,8 @@ export interface RoomDeps {
   revision: number;
   /** Checks a jump of the room's hill and seed, as the daily challenge does. */
   checkJump: (hillId: string, seed: number, inputs: string) => JumpCheck;
-  /** Whether the server can compute jumps on this hill. */
-  isHill: (hillId: string) => boolean;
+  /** The hills the server can compute jumps on, in the order of the hill list. */
+  hillIds: readonly string[];
   /** The number of frames in the encoded input, or null when it cannot be read. */
   framesOf: (inputs: string) => number | null;
   /** True when the list has no room left for a new listed room. */
@@ -190,7 +204,7 @@ export type RoomEvent =
       cameBy?: string;
     }
   | { type: "ready"; player: string; ready: boolean }
-  | { type: "settings"; player: string; hillId: string }
+  | { type: "settings"; player: string; hillIds: readonly string[]; doubleCup: boolean }
   | { type: "start"; player: string }
   | { type: "phase"; player: string; phase: FlightPhase; round: number; from: FlightPhase }
   | { type: "jump"; player: string; round: number; inputs: string }
@@ -228,7 +242,7 @@ export interface RoomOptions {
   owner?: string | null;
 }
 
-/** A new, empty room in its lobby, with its hill and the time its idle wait counts from. */
+/** A new, empty room in its lobby, with its one hill and the time its idle wait counts from. */
 export function createRoom(code: string, hillId: string, nowMs: number, options: RoomOptions): RoomState {
   const normal = readRoomCode(code);
   if (normal === null) throw new Error("a room code has six characters of the room alphabet");
@@ -251,7 +265,8 @@ export function createRoom(code: string, hillId: string, nowMs: number, options:
     createdAtMs: nowMs,
     phase: "lobby",
     ended: false,
-    hillId,
+    hillIds: [hillId],
+    doubleCup: false,
     hostId: null,
     leaderLostAtMs: null,
     leaderTakeoverAtMs: null,
@@ -280,8 +295,6 @@ export function createRoom(code: string, hillId: string, nowMs: number, options:
 }
 
 const refuse = (state: RoomState, refused: RoomRefusal): RoomDecision => ({ state, refused });
-
-const noJumps = (): (RoomJump | null)[] => Array.from({ length: ROOM.ROUND_COUNT }, () => null);
 
 function withPlayer(state: RoomState, id: string, change: (player: RoomPlayer) => RoomPlayer): RoomState {
   return { ...state, players: state.players.map((player) => (player.id === id ? change(player) : player)) };
@@ -416,6 +429,7 @@ function newHello(state: RoomState, info: HelloInfo, nowMs: number): RoomDecisio
     joinedAtMs: nowMs,
     joinsFromRound,
     jumps: noJumps(),
+    hillPlaces: Array.from({ length: finishedHills(state) }, () => null),
     network: info.network,
   };
   let next: RoomState = {
@@ -445,12 +459,15 @@ function hello(state: RoomState, event: Extract<RoomEvent, { type: "hello" }>, d
   return isNew ? newHello(state, info, nowMs) : returningHello(finishRoundIfDone(state, nowMs), info, nowMs);
 }
 
+/** Whether a message is of a hill the room has left behind. */
+const isOfEarlierHill = (state: RoomState, round: number): boolean => hillIndexOf(round) < hillIndexOf(state.round);
+
 function jumpOfPlayer(state: RoomState, event: Extract<RoomEvent, { type: "jump" }>, deps: RoomDeps): RoomDecision {
   const nowMs = deps.nowMs;
   const player = connectedPlayer(state, event.player);
   if (player === null) return refuse(state, "notInRoom");
-  const roundIndex = event.round - 1;
-  const known = player.jumps[roundIndex] ?? null;
+  if (isOfEarlierHill(state, event.round)) return refuse(state, "wrongRound");
+  const known = hillIndexOf(event.round) === hillIndexOf(state.round) ? jumpAt(player, event.round) : null;
   // Checked first: the jump that ended its round may be sent again when its answer was lost.
   if (known?.inputs === event.inputs) return { state, refused: null };
   if (state.phase !== "round") return refuse(state, "wrongPhase");
@@ -465,7 +482,7 @@ function jumpOfPlayer(state: RoomState, event: Extract<RoomEvent, { type: "jump"
   const elapsedMs = nowMs - startedMs;
   const frames = deps.framesOf(event.inputs);
   if (frames !== null && isTooFast(frames, elapsedMs)) return refuse(state, "tooFast");
-  const check = deps.checkJump(state.hillId, seed, event.inputs);
+  const check = deps.checkJump(hillOfRound(state, state.round), seed, event.inputs);
   if (!check.ok) return refuse(state, "badInputs");
   const { distanceM, points, fell, frames: jumpFrames } = check.jump;
   if (isTooFast(jumpFrames, elapsedMs)) return refuse(state, "tooFast");
@@ -473,7 +490,7 @@ function jumpOfPlayer(state: RoomState, event: Extract<RoomEvent, { type: "jump"
   const next = withPlayer(state, event.player, (current) => ({
     ...current,
     holdUntilMs: null,
-    jumps: current.jumps.map((stored, i) => (i === roundIndex ? jump : stored)),
+    jumps: current.jumps.map((stored, i) => (i === roundOnHill(event.round) - 1 ? jump : stored)),
   }));
   return { state: renewActivity(finishRoundIfDone(next, nowMs), nowMs), refused: null };
 }
@@ -521,6 +538,7 @@ function leave(state: RoomState, player: string, nowMs: number): RoomDecision {
 function phaseEvent(state: RoomState, event: Extract<RoomEvent, { type: "phase" }>, nowMs: number): RoomDecision {
   const player = connectedPlayer(state, event.player);
   if (player === null) return refuse(state, "notInRoom");
+  if (isOfEarlierHill(state, event.round)) return refuse(state, "wrongRound");
   if (state.phase !== "round") return refuse(state, "wrongPhase");
   if (event.round !== state.round) return refuse(state, "wrongRound");
   if (!isParticipant(player, state.round)) return refuse(state, "notParticipant");
@@ -551,9 +569,12 @@ function settingsEvent(
   if (connectedPlayer(state, event.player) === null) return refuse(state, "notInRoom");
   if (state.hostId !== event.player) return refuse(state, "notHost");
   if (state.phase !== "lobby") return refuse(state, "wrongPhase");
-  if (!deps.isHill(event.hillId)) return refuse(state, "badHill");
-  if (state.hillId === event.hillId) return { state, refused: null };
-  return { state: renewActivity({ ...state, hillId: event.hillId }, deps.nowMs), refused: null };
+  const ticked = new Set(event.hillIds);
+  const hillIds = deps.hillIds.filter((id) => ticked.has(id));
+  if (hillIds.length === 0 || hillIds.length !== ticked.size) return refuse(state, "badHill");
+  const { doubleCup } = event;
+  if (doubleCup === state.doubleCup && hillIds.join() === state.hillIds.join()) return { state, refused: null };
+  return { state: renewActivity({ ...state, hillIds, doubleCup }, deps.nowMs), refused: null };
 }
 
 function startEvent(state: RoomState, event: Extract<RoomEvent, { type: "start" }>, deps: RoomDeps): RoomDecision {
@@ -561,7 +582,7 @@ function startEvent(state: RoomState, event: Extract<RoomEvent, { type: "start" 
   if (state.hostId !== event.player) return refuse(state, "notHost");
   if (state.phase !== "lobby" && state.phase !== "between") return refuse(state, "wrongPhase");
   const round = state.phase === "lobby" ? 1 : state.round + 1;
-  if (round > ROOM.ROUND_COUNT) return refuse(state, "wrongPhase");
+  if (round > roundsInAll(state)) return refuse(state, "wrongPhase");
   const started = startRound(state, round, deps.nowMs, deps.newSeed);
   return { state: renewActivity(started, deps.nowMs), refused: null };
 }
@@ -586,6 +607,7 @@ function rematchEvent(state: RoomState, event: Extract<RoomEvent, { type: "remat
       joinsFromRound: 1,
       holdUntilMs: null,
       jumps: noJumps(),
+      hillPlaces: [],
     })),
   };
   return { state: renewActivity(next, nowMs), refused: null };

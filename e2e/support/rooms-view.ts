@@ -69,6 +69,9 @@ export function viewOfRoom<P extends ViewPlayer>(
     scores: [player.scores[0] ?? null, player.scores[1] ?? null],
     totalPoints: total / 100,
     place: tookPart ? totals.indexOf(total) + 1 : null,
+    cupPoints: 0,
+    cupPlace: null,
+    lastCupPoints: 0,
     own: player.id === viewerId,
     silenced: player.silenced,
   }));
@@ -81,6 +84,8 @@ export function viewOfRoom<P extends ViewPlayer>(
     listId: room.access === "hidden" ? null : room.id,
     phase: room.phase,
     round: room.round,
+    hillIds: [room.hillId],
+    doubleCup: false,
     hillId: room.hillId,
     hostId: room.hostId,
     leaderUntilMs: null,

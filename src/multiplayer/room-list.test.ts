@@ -17,6 +17,7 @@ const row = (id: string, change: Partial<ListedRoom> = {}): ListedRoom => ({
   name: id,
   hostName: "Ala",
   hillId: "own-15",
+  hillCount: 1,
   players: 2,
   connected: 2,
   places: 8,

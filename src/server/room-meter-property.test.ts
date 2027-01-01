@@ -198,7 +198,7 @@ describe("the meter of a room over random histories", () => {
           if (ws !== undefined) {
             const messages = [
               { type: "ready", ready: rand(2) === 0 },
-              { type: "settings", hillId: HILLS[rand(HILLS.length)] ?? "own-15" },
+              { type: "settings", hillIds: [HILLS[rand(HILLS.length)] ?? "own-15"], doubleCup: false },
               { type: "start" },
               { type: "rematch" },
               { type: "leave" },

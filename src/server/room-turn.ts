@@ -9,6 +9,7 @@ import type {
   RoomRefusal,
   ServerMessage,
 } from "../multiplayer/room-protocol";
+import { OWN_HILLS } from "../game/hill-choice";
 import { decodeInputs } from "../storage/input-codec";
 import type { ChatMemory } from "./room-chat";
 import { isLobbyChange } from "./room-connections";
@@ -199,7 +200,7 @@ const roomDepsAt = (nowMs: number, newSeed: number, options: TurnDepsOptions = {
   newSeed,
   revision: CHALLENGE_REVISION,
   checkJump: checkRoomJump,
-  isHill: (hillId) => challengeHill(hillId) !== null,
+  hillIds: OWN_HILLS.map((hill) => hill.id),
   framesOf: (inputs) => decodeInputs(inputs)?.length ?? null,
   listFull: options.listFull === true,
   listFailed: options.listFailed === true,

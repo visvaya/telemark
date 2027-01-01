@@ -33,6 +33,9 @@ const playerOf = (id: string, name: string, own: boolean, scores: RoomPlayerView
   scores,
   totalPoints: 0,
   place: null,
+  cupPoints: 0,
+  cupPlace: null,
+  lastCupPoints: 0,
   own,
   silenced: false,
 });
@@ -63,6 +66,8 @@ function randomView(rand: (below: number) => number, clock: number, pending: Pen
     listId: rand(2) === 0 ? null : "a".repeat(32),
     phase,
     round,
+    hillIds: ["own-15"],
+    doubleCup: false,
     hillId: "own-15",
     hostId: rand(2) === 0 ? "p1" : null,
     leaderUntilMs: rand(2) === 0 ? null : clock + 1000,
@@ -276,7 +281,7 @@ function history(seed: number): number {
     const state = link.getState();
     const kind = rand(20);
     if (kind === 0) link.ready(rand(2) === 0);
-    else if (kind === 1) link.settings("own-15");
+    else if (kind === 1) link.settings(["own-15"], false);
     else if (kind === 2) link.start();
     else if (kind === 3) link.phase(pick(rand, ["gate", "flying"] as const), 1 + rand(ROOM.ROUND_COUNT));
     else if (kind === 4) link.jump(state.view?.round === 2 ? 2 : 1, `2:${++jumpId}`);

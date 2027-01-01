@@ -36,15 +36,16 @@ function madeRoomOf(v: unknown): MadeRoom | null {
 
 function listedRoomOf(v: unknown): ListedRoomView | null {
   const [id, access, name, hostName] = ["id", "access", "name", "hostName"].map((key) => field(v, key));
-  const [hillId, players, places, state] = ["hillId", "players", "places", "state"].map((key) => field(v, key));
+  const [hillId, hillCount] = ["hillId", "hillCount"].map((key) => field(v, key));
+  const [players, places, state] = ["players", "places", "state"].map((key) => field(v, key));
   if (!isRoomId(id) || !isListedAccess(access)) return null;
   if (!(name === null || isText(name)) || !(hostName === null || isText(hostName))) return null;
-  if (!isHillId(hillId)) return null;
+  if (!isHillId(hillId) || !isInteger(hillCount) || hillCount < 1) return null;
   if (!isInteger(players) || players < 0) return null;
   if (!isInteger(places) || places < ROOM.MIN_PLACES || places > ROOM.MAX_PLAYERS) return null;
   if (players > places) return null;
   if (state !== "waiting" && state !== "playing") return null;
-  return { id, access, name, hostName, hillId, players, places, state };
+  return { id, access, name, hostName, hillId, hillCount, players, places, state };
 }
 
 /** Makes a room of the given hill, access, name and places for the player of `key`. */

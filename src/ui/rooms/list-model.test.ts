@@ -11,6 +11,7 @@ const base: ListedRoomView = {
   name: "Piątkowe skoki",
   hostName: "Ola",
   hillId: "own-3",
+  hillCount: 1,
   players: 3,
   places: 8,
   state: "waiting",

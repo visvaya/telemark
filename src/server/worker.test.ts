@@ -89,7 +89,7 @@ describe("a room in the host's runtime", () => {
     expect(ctx.autoResponse).toEqual({ request: "ping", response: "pong" });
     expect(await room.create(createRequest(ctx))).toEqual({ ok: true, code: CODE });
     expect(await room.create(createRequest(ctx, { nowMs: T0 + 1 }))).toEqual({ ok: false, reason: "failed" });
-    expect(stored(ctx)).toMatchObject({ code: CODE, hillId: HILL, phase: "lobby", ended: false });
+    expect(stored(ctx)).toMatchObject({ code: CODE, hillIds: [HILL], phase: "lobby", ended: false });
     expect(ctx.alarmMs).toBe(T0 + ROOM.IDLE_ROOM_MS);
   });
 
@@ -386,9 +386,9 @@ describe("the corrected room server", () => {
     await Promise.all([
       room.webSocketMessage(second, helloText(KEY2, "Ola")),
       room.webSocketMessage(third, helloText("C".repeat(43), "Ewa")),
-      room.webSocketMessage(host, JSON.stringify({ type: "settings", hillId: "own-16" })),
+      room.webSocketMessage(host, JSON.stringify({ type: "settings", hillIds: ["own-16"], doubleCup: false })),
     ]);
-    expect(stored(ctx)).toMatchObject({ hillId: "own-16" });
+    expect(stored(ctx)).toMatchObject({ hillIds: ["own-16"] });
     const players = field(stored(ctx), "players");
     if (!Array.isArray(players)) throw new TypeError("no players");
     expect(players.map((player) => String(field(player, "name"))).toSorted((a, b) => a.localeCompare(b))).toEqual([
@@ -472,7 +472,7 @@ describe("the corrected room server", () => {
     const ghost = await connect(ctx, room, T0);
     ghost.serializeAttachment({ ...openSession(T0), player: "a-player-not-in-the-room" });
     vi.setSystemTime(T0 + 10);
-    await room.webSocketMessage(host, JSON.stringify({ type: "settings", hillId: "own-16" }));
+    await room.webSocketMessage(host, JSON.stringify({ type: "settings", hillIds: ["own-16"], doubleCup: false }));
     expect(ghost.sent).toEqual([]);
     expect(host.lastMessage()).toMatchObject({ type: "room", view: { hillId: "own-16" } });
   });
@@ -480,11 +480,11 @@ describe("the corrected room server", () => {
   it("refuses an unknown hill for settings, through challengeHill", async () => {
     const { ctx, room, ws } = await joinFirst();
     vi.setSystemTime(T0 + 10);
-    await room.webSocketMessage(ws, JSON.stringify({ type: "settings", hillId: "x".repeat(64) }));
+    await room.webSocketMessage(ws, JSON.stringify({ type: "settings", hillIds: ["x".repeat(64)], doubleCup: false }));
     expect(ws.lastMessage()).toMatchObject({ type: "refused", reason: "badHill" });
-    expect(stored(ctx)).toMatchObject({ hillId: HILL });
-    await room.webSocketMessage(ws, JSON.stringify({ type: "settings", hillId: "own-16" }));
-    expect(stored(ctx)).toMatchObject({ hillId: "own-16" });
+    expect(stored(ctx)).toMatchObject({ hillIds: [HILL] });
+    await room.webSocketMessage(ws, JSON.stringify({ type: "settings", hillIds: ["own-16"], doubleCup: false }));
+    expect(stored(ctx)).toMatchObject({ hillIds: ["own-16"] });
   });
 
   it("keeps phases in the attachment and writes nothing for them", async () => {
@@ -686,7 +686,7 @@ describe("the corrected room server", () => {
     expect(missing.status).toBe(404);
     expect(ctx.database.prepare("SELECT COUNT(*) AS n FROM room").get()).toEqual({ n: 0 });
     expect(await fresh.create(createRequest(ctx, { nowMs: T0 + 10 }))).toEqual({ ok: true, code: CODE });
-    expect(stored(ctx)).toMatchObject({ code: CODE, hillId: HILL });
+    expect(stored(ctx)).toMatchObject({ code: CODE, hillIds: [HILL] });
   });
 });
 

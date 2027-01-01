@@ -156,7 +156,7 @@ describe("a day of rooms", () => {
     });
     checkRoom(made.ctx);
     const leader = socketAt(sockets, 0);
-    const hillId = String(field(stateOf(made.ctx), "hillId"));
+    const hillId = String([field(stateOf(made.ctx), "hillIds")].flat()[0]);
     let now = T0 + 1000;
     const playRound = async (round: number): Promise<void> => {
       vi.setSystemTime(now);
@@ -386,7 +386,7 @@ describe("a day of rooms", () => {
     const state = stateOf(made.ctx);
     const seed = Number(state["roundSeed"]);
     const starts = Number(state["roundStartedAtMs"]);
-    const hill = String(state["hillId"]);
+    const hill = String([state["hillIds"]].flat()[0]);
     const events: { at: number; run: () => Promise<void> }[] = [];
     for (let t = starts + 10_000; t < starts + ROOM.ROUND_MS; t += 10_000) {
       events.push({
@@ -553,7 +553,7 @@ describe("a day of rooms", () => {
       sockets.push(ws);
     });
     const leader = socketAt(sockets, 0);
-    const hillId = String(field(stateOf(room.ctx), "hillId"));
+    const hillId = String([field(stateOf(room.ctx), "hillIds")].flat()[0]);
     let now = T0 + 1000;
     const playRound = async (round: number): Promise<void> => {
       vi.setSystemTime(now);

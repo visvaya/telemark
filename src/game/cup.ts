@@ -27,6 +27,9 @@ import { drawTeamCompetition, teamStandings, type TeamContest } from "./team-com
  */
 export const CUP_POINTS: readonly number[] = [100, 80, 60, 50, 45, 40, 36, 32, 29, 26, 24, 22, 20, 18, 16, 15];
 
+/** The cup points of a place in a competition; none without a place. */
+export const cupPointsFor = (place: number | null | undefined): number => CUP_POINTS[(place ?? 0) - 1] ?? 0;
+
 /** Cup points of a team cup by a team's place in a competition, as in DSJ2. */
 export const TEAM_CUP_POINTS: readonly number[] = [200, 160, 120, 100];
 
@@ -119,26 +122,32 @@ export function competitionCupPoints(competition: CompetitionState): number[] {
   const { team } = competition;
   if (team === undefined) {
     const places = new Map(standings(competition).map((r) => [r.competitor, r.place]));
-    return competition.competitors.map((_c, i) => CUP_POINTS[(places.get(i) ?? 0) - 1] ?? 0);
+    return competition.competitors.map((_c, i) => cupPointsFor(places.get(i)));
   }
   const places = new Map(teamStandings(competition).map((r) => [team.teams[r.team]?.slot, r.place]));
   return cupTeams(competition).map(({ slot }) => TEAM_CUP_POINTS[(places.get(slot) ?? 0) - 1] ?? 0);
 }
 
-/**
- * How many times an entrant or a team took each place in the finished competitions: place 1 first, up to the last
- * scoring. A cup has at most as many of them as its table has places, and the table falls with every place, so the
- * points tell the place (shared places share their points).
- */
-function placeCounts(state: CupState, entrant: number): number[] {
-  const table = state.competition.team === undefined ? CUP_POINTS : TEAM_CUP_POINTS;
-  return table.map((points) => state.points.filter((row) => row[entrant] === points).length);
+/** What orders a cup: the points of all competitions and how often each place was taken, place 1 first. */
+interface CupTally {
+  readonly totalPoints: number;
+  readonly places: readonly number[];
 }
 
-/** More wins first, then more second places, and so on; 0 when every count is the same. */
-function byPlaces(a: readonly number[], b: readonly number[]): number {
-  const at = a.findIndex((count, i) => count !== b[i]);
-  return at < 0 ? 0 : (b[at] ?? 0) - (a[at] ?? 0);
+/**
+ * The tally of the cup points of the finished competitions. The places are counted up to the last scoring: a cup has
+ * at most as many competitors as its table has places, and the table falls with every place, so the points tell the
+ * place (shared places share their points).
+ */
+export const cupTally = (scored: readonly number[], table: readonly number[] = CUP_POINTS): CupTally => ({
+  totalPoints: scored.reduce((sum, points) => sum + points, 0),
+  places: table.map((of) => scored.filter((points) => points === of).length),
+});
+
+/** More points first, then more wins, then more second places, and so on; 0 when everything is the same. */
+export function compareCupTallies(a: CupTally, b: CupTally): number {
+  const at = a.places.findIndex((count, i) => count !== b.places[i]);
+  return b.totalPoints - a.totalPoints || (at < 0 ? 0 : (b.places[at] ?? 0) - (a.places[at] ?? 0));
 }
 
 /** A competition running, the cup standings due before the next one, or the cup over (one hill: after it). */
@@ -155,22 +164,15 @@ export function cupPhase(state: CupState): CupPhase {
 export function cupStandings(state: CupState): CupStandingRow[] {
   const last = state.points.at(-1);
   const lot = new Map(state.lots.map((entrant, rank) => [entrant, rank]));
+  const table = state.competition.team === undefined ? CUP_POINTS : TEAM_CUP_POINTS;
   const rows = (state.competition.team?.teams ?? state.entrants)
     .map((_e, entrant) => {
-      const places = placeCounts(state, entrant);
-      return {
-        entrant,
-        totalPoints: state.points.reduce((sum, competition) => sum + (competition[entrant] ?? 0), 0),
-        lastPoints: last?.[entrant] ?? 0,
-        wins: places[0] ?? 0,
-        places,
-      };
+      const scored = state.points.map((competition) => competition[entrant] ?? 0);
+      const tally = cupTally(scored, table);
+      return { entrant, ...tally, lastPoints: last?.[entrant] ?? 0, wins: tally.places[0] ?? 0 };
     })
     .toSorted(
-      (a, b) =>
-        b.totalPoints - a.totalPoints ||
-        byPlaces(a.places, b.places) ||
-        (lot.get(a.entrant) ?? a.entrant) - (lot.get(b.entrant) ?? b.entrant),
+      (a, b) => compareCupTallies(a, b) || (lot.get(a.entrant) ?? a.entrant) - (lot.get(b.entrant) ?? b.entrant),
     );
   const final = cupPhase(state) === "over";
   return rows.map(({ places: _places, ...r }, at) => ({

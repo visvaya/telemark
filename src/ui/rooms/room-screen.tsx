@@ -255,7 +255,7 @@ function RoomMore({
             choices={ids}
             names={names}
             value={view.hillId}
-            onChange={(hillId) => link.settings(hillId)}
+            onChange={(hillId) => link.settings([hillId], false)}
           />
         </label>
       ) : (

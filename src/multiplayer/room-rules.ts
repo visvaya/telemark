@@ -31,6 +31,7 @@ export const ROOM = {
   MIN_PLACES: 2,
   /** How many places a new room has unless its maker chooses otherwise. */
   DEFAULT_PLACES: 8,
+  /** The rounds on each hill. */
   ROUND_COUNT: 2,
   ROUND_MS: 90_000,
   /** The time kept for a whole jump and its sending, before the end of the round. */
@@ -127,8 +128,8 @@ export const ROOM = {
   RETURN_MIN_ROWS: 20,
   FRAMES_PER_SECOND: JUMP_FRAMES_PER_SECOND,
   /** The protocol between the game and the room server. */
-  PROTOCOL: 1,
-  SCHEMA_VERSION: 8,
+  PROTOCOL: 2,
+  SCHEMA_VERSION: 9,
   LIST_SCHEMA_VERSION: 1,
 } as const;
 

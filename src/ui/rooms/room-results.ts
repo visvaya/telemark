@@ -1,6 +1,6 @@
 import type { PendingJump } from "../../multiplayer/room-connection";
 import type { RoomPlayerView, RoomScoreView, RoomView } from "../../multiplayer/room-protocol";
-import { ROOM } from "../../multiplayer/room-rules";
+import { roundOnHill, roundsInAll } from "../../multiplayer/room-schedule";
 import { ROOMS_TEXT, UI_TEXT } from "../../text/ui-text";
 import { formatDistance, formatPoints } from "../number-text";
 import { numberedName } from "./names";
@@ -52,7 +52,7 @@ function cellOf(
   pendingJump: PendingJump | null,
 ): RoomTableCell {
   if (round < player.joinsFromRound) return { kind: "earlier", text: UI_TEXT.competition.noJump };
-  const score = player.scores[round - 1] ?? null;
+  const score = player.scores[roundOnHill(round) - 1] ?? null;
   if (score !== null) {
     return {
       kind: "score",
@@ -85,24 +85,30 @@ const rowOf = (player: RoomPlayerView, cells: readonly RoomTableCell[]): RoomTab
   totalText: formatPoints(player.totalPoints, "centimetre"),
 });
 
+/** Whether a running round already has something of this player to show. */
+const aboutToShow = (player: RoomPlayerView, cells: readonly RoomTableCell[]): boolean =>
+  player.own || cells.at(-1)?.kind === "score";
+
 /**
  * The rows of the table, the players still jumping in the round under way and the players who joined during it.
  * Rows keep the places the view gives, those with a place first and the others after, with equal places keeping
  * their order and number. In a running round the rows are those the wait screen shows.
  */
 export function roomResults(view: RoomView, halfMetres = false, pendingJump: PendingJump | null = null): RoomResults {
+  // The cells are the rounds of the shown hill; `view.round` counts through all hills.
+  const shownRounds = roundOnHill(view.round);
   const indexed = view.players.map((player, index) => ({
     player,
     index,
-    cells: Array.from({ length: view.round }, (_value, at) => cellOf(player, at + 1, view, halfMetres, pendingJump)),
+    cells: Array.from({ length: shownRounds }, (_value, at) =>
+      cellOf(player, view.round - shownRounds + at + 1, view, halfMetres, pendingJump),
+    ),
   }));
   indexed.sort((a, b) => {
     const first = a.player.place ?? Number.POSITIVE_INFINITY;
     const second = b.player.place ?? Number.POSITIVE_INFINITY;
     return first === second ? a.index - b.index : first - second;
   });
-  const aboutToShow = (player: RoomPlayerView, cells: readonly RoomTableCell[]): boolean =>
-    player.own || cells[view.round - 1]?.kind === "score";
   const shown = indexed.filter(({ player, cells }) => (view.phase === "round" ? aboutToShow(player, cells) : true));
   const rows = shown.map(({ player, cells }) => rowOf(player, cells));
   const jumping: WaitingRow[] = [];
@@ -111,7 +117,7 @@ export function roomResults(view: RoomView, halfMetres = false, pendingJump: Pen
     for (const player of view.players) {
       if (player.own) continue;
       if (player.joinsFromRound > view.round) {
-        const rematch = view.round >= ROOM.ROUND_COUNT;
+        const rematch = view.round >= roundsInAll(view);
         late.push({
           id: player.id,
           name: displayName(player),
@@ -119,7 +125,7 @@ export function roomResults(view: RoomView, halfMetres = false, pendingJump: Pen
         });
         continue;
       }
-      if ((player.scores[view.round - 1] ?? null) !== null) continue;
+      if ((player.scores[shownRounds - 1] ?? null) !== null) continue;
       jumping.push({ id: player.id, name: displayName(player), text: playerActivityText(activityOf(player)) });
     }
   }

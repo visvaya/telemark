@@ -10,6 +10,8 @@ export interface ListedRoom {
   /** The name of the player who leads the room now, or null before anyone joined. */
   hostName: string | null;
   hillId: string;
+  /** How many competitions the room jumps: its hills, twice over in a double cup. */
+  hillCount: number;
   /** How many players are in the room. */
   players: number;
   /** How many of them are connected now; nobody connected leaves the room out of the list. */
@@ -29,6 +31,7 @@ export interface ListedRoomView {
   name: string | null;
   hostName: string | null;
   hillId: string;
+  hillCount: number;
   players: number;
   places: number;
   state: "waiting" | "playing";
@@ -107,6 +110,7 @@ export function visibleRooms(listed: readonly ListedRoom[], nowMs: number): List
       name: row.name,
       hostName: row.hostName,
       hillId: row.hillId,
+      hillCount: row.hillCount,
       players: row.players,
       places: row.places,
       state: row.state,
@@ -180,6 +184,7 @@ const sameListed = (a: ListedRoom, b: ListedRoom): boolean =>
   a.name === b.name &&
   a.hostName === b.hostName &&
   a.hillId === b.hillId &&
+  a.hillCount === b.hillCount &&
   a.players === b.players &&
   a.connected === b.connected &&
   a.places === b.places &&
@@ -293,6 +298,7 @@ export function listedRowOf(
     name: string | null;
     hostName: string | null;
     hillId: string;
+    hillCount: number;
     players: number;
     connected: number;
     places: number;
@@ -309,6 +315,7 @@ export function listedRowOf(
     name: room.name,
     hostName: room.hostName,
     hillId: room.hillId,
+    hillCount: room.hillCount,
     players: room.players,
     connected: room.connected,
     places: room.places,

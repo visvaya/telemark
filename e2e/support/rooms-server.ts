@@ -378,14 +378,17 @@ const roomMethods: Omit<FakeRoom, keyof RoomState> & ThisType<FakeRoom> = {
       this.refuse(key, "wrongPhase");
       return;
     }
-    if (typeof message["hillId"] !== "string") return;
+    // One hill is all that the game's screens choose.
+    const hillIds: unknown = message["hillIds"];
+    const hillId: unknown = Array.isArray(hillIds) ? hillIds[0] : undefined;
+    if (typeof hillId !== "string") return;
     if (this.world.settingsRefusal !== null) {
       const reason = this.world.settingsRefusal;
       this.world.settingsRefusal = null;
       this.refuse(key, reason);
       return;
     }
-    this.hillId = message["hillId"];
+    this.hillId = hillId;
     this.leaderActAtMs = Date.now();
     this.broadcastView();
     this.scheduleLeaderPass();

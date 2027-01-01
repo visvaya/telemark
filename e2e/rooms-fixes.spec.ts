@@ -349,6 +349,7 @@ test("on a computer the actions stay in one row, start stands beside leave and t
         name: "Piątkowe skoki",
         hostName: "Ola",
         hillId: "own-3",
+        hillCount: 1,
         players: 2,
         places: 8,
         state: "waiting",

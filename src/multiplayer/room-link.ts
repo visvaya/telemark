@@ -52,7 +52,7 @@ export interface RoomLink {
   changeRoom: (target: string) => boolean;
   close: () => void;
   ready: (ready: boolean) => boolean;
-  settings: (hillId: string) => boolean;
+  settings: (hillIds: readonly string[], doubleCup: boolean) => boolean;
   start: () => boolean;
   phase: (phase: FlightPhase, round: number) => boolean;
   jump: (round: number, inputs: string) => boolean;
@@ -359,7 +359,7 @@ export function createRoomLink(options: RoomLinkOptions): RoomLink {
     changeRoom: (target) => runtime.changeRoom(target),
     close: () => runtime.close(),
     ready: (ready) => runtime.act({ type: "ready", ready }),
-    settings: (hillId) => runtime.act({ type: "settings", hillId }),
+    settings: (hillIds, doubleCup) => runtime.act({ type: "settings", hillIds, doubleCup }),
     start: () => runtime.act({ type: "start" }),
     phase: (phase, round) => runtime.act({ type: "phase", phase, round }),
     jump: (round, inputs) => runtime.act({ type: "jump", round, inputs }),

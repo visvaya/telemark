@@ -90,7 +90,7 @@ describe("joining and leaving a room", () => {
 
   it("refuses a game of another protocol or a server of another revision", () => {
     let state = roomWith(["Ala"]);
-    const oldProtocol = act(state, helloEvent("key2", "Ola", 1, 2));
+    const oldProtocol = act(state, helloEvent("key2", "Ola", 1, ROOM.PROTOCOL + 1));
     expect(oldProtocol.refused).toBe("otherRevision");
     expect(oldProtocol.state).toBe(state);
     const otherServer = act(state, helloEvent("key2", "Ola"), T0, { revision: 2 });
@@ -207,27 +207,33 @@ describe("joining and leaving a room", () => {
 describe("the host and the phases", () => {
   it("lets only the host change settings in the lobby", () => {
     let state = roomWith(["Ala", "Ola"]);
-    expect(act(state, { type: "settings", player: second, hillId: "own-16" }).refused).toBe("notHost");
-    expect(act(state, { type: "settings", player: host, hillId: "" }).refused).toBe("badHill");
-    state = act(state, { type: "settings", player: host, hillId: "own-16" }).state;
+    expect(act(state, { type: "settings", player: second, hillIds: ["own-16"], doubleCup: false }).refused).toBe(
+      "notHost",
+    );
+    expect(act(state, { type: "settings", player: host, hillIds: [""], doubleCup: false }).refused).toBe("badHill");
+    state = act(state, { type: "settings", player: host, hillIds: ["own-16"], doubleCup: false }).state;
     expect(viewFor(state, host, T0).hillId).toBe("own-16");
     state = startRound(state);
-    expect(act(state, { type: "settings", player: host, hillId: "own-17" }).refused).toBe("wrongPhase");
+    expect(act(state, { type: "settings", player: host, hillIds: ["own-17"], doubleCup: false }).refused).toBe(
+      "wrongPhase",
+    );
   });
 
   it("refuses a hill the server cannot compute, whatever its length", () => {
     const state = roomWith(["Ala"]);
     const unknown = "x".repeat(64);
-    const result = act(state, { type: "settings", player: host, hillId: unknown });
+    const result = act(state, { type: "settings", player: host, hillIds: [unknown], doubleCup: false });
     expect(result.refused).toBe("badHill");
     expect(result.state).toBe(state);
-    expect(act(state, { type: "settings", player: host, hillId: "own-16" }).refused).toBeNull();
+    expect(act(state, { type: "settings", player: host, hillIds: ["own-16"], doubleCup: false }).refused).toBeNull();
   });
 
   it("returns the same state for an event that changes nothing", () => {
     const state = roomWith(["Ala"]);
     expect(act(state, { type: "ready", player: host, ready: false }, T0 + 1000).state).toBe(state);
-    expect(act(state, { type: "settings", player: host, hillId: HILL }, T0 + 1000).state).toBe(state);
+    expect(act(state, { type: "settings", player: host, hillIds: [HILL], doubleCup: false }, T0 + 1000).state).toBe(
+      state,
+    );
     expect(act(state, { type: "ready", player: host, ready: false }, T0 + 61_000).state).toBe(state);
     const running = startRound(state);
     expect(act(running, { type: "phase", player: host, phase: "gate", round: 1, from: "gate" }).state).toBe(running);
@@ -336,23 +342,27 @@ describe("the host and the phases", () => {
     let view = viewFor(state, second, T0 + 1000);
     expect(view.hostId).toBe("p1");
     expect(view.leaderUntilMs).toBe(T0 + 1000 + ROOM.LEADER_TAKEOVER_MS);
-    expect(act(state, { type: "settings", player: second, hillId: "own-16" }, T0 + 1000).refused).toBe("notHost");
+    expect(
+      act(state, { type: "settings", player: second, hillIds: ["own-16"], doubleCup: false }, T0 + 1000).refused,
+    ).toBe("notHost");
     const taken = act(state, { type: "tick" }, T0 + 1000 + ROOM.LEADER_TAKEOVER_MS);
     state = taken.state;
     expect(state.hostId).toBe(second);
     view = viewFor(state, second, T0 + 1000);
     expect(view.hostId).toBe("p2");
     expect(view.players.map((p) => p.host)).toEqual([false, true, false]);
-    expect(act(state, { type: "settings", player: second, hillId: "own-16" }, T0 + 31_000).refused).toBeNull();
+    expect(
+      act(state, { type: "settings", player: second, hillIds: ["own-16"], doubleCup: false }, T0 + 31_000).refused,
+    ).toBeNull();
     const back = act(state, helloEvent(keyOf(1), "Ala"), T0 + 32_000);
     expect(back.refused).toBeNull();
     expect(back.state.hostId).toBe(host);
     view = viewFor(back.state, host, T0 + 32_000);
     expect(view.hostId).toBe("p1");
     expect(view.players.map((p) => p.host)).toEqual([true, false, false]);
-    expect(act(back.state, { type: "settings", player: second, hillId: "own-17" }, T0 + 32_000).refused).toBe(
-      "notHost",
-    );
+    expect(
+      act(back.state, { type: "settings", player: second, hillIds: ["own-17"], doubleCup: false }, T0 + 32_000).refused,
+    ).toBe("notHost");
     expect(act(back.state, { type: "start", player: host }, T0 + 32_000).refused).toBeNull();
   });
 
@@ -423,7 +433,7 @@ describe("the host and the phases", () => {
     const next = rematch.state;
     expect(next.phase).toBe("lobby");
     expect(next.round).toBe(0);
-    expect(next.hillId).toBe(HILL);
+    expect(next.hillIds).toEqual([HILL]);
     expect(next.hostId).toBe(host);
     expect(viewFor(next, host, T0).seed).toBeNull();
     expect(players(next).map((p) => [p.ready, p.scores, p.totalPoints, p.place])).toEqual([
@@ -753,7 +763,7 @@ describe("time and stored state", () => {
     const snapshot = JSON.stringify(state);
     const events: RoomEvent[] = [
       { type: "ready", player: host, ready: true },
-      { type: "settings", player: host, hillId: "own-16" },
+      { type: "settings", player: host, hillIds: ["own-16"], doubleCup: false },
       { type: "start", player: host },
     ];
     let next = state;

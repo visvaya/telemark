@@ -397,7 +397,10 @@ describe("races between turns and list calls", () => {
       return original(want, nowMs);
     };
     vi.setSystemTime(T0 + 30);
-    const settings = made.room.room.webSocketMessage(made.ws, JSON.stringify({ type: "settings", hillId: "own-16" }));
+    const settings = made.room.room.webSocketMessage(
+      made.ws,
+      JSON.stringify({ type: "settings", hillIds: ["own-16"], doubleCup: false }),
+    );
     await flush();
     expect(gates).toHaveLength(1);
     const leaving = second.room.room.webSocketMessage(second.ws, JSON.stringify({ type: "leave" }));
@@ -424,7 +427,10 @@ describe("races between turns and list calls", () => {
     const gate = gateNextSettle(world);
     const spy = vi.mocked(console.error).mockImplementation(() => undefined);
     vi.setSystemTime(T0 + 30);
-    const settings = made.room.room.webSocketMessage(made.ws, JSON.stringify({ type: "settings", hillId: "own-16" }));
+    const settings = made.room.room.webSocketMessage(
+      made.ws,
+      JSON.stringify({ type: "settings", hillIds: ["own-16"], doubleCup: false }),
+    );
     await gate.entered.promise;
     const joining = joinWorld(world, made.code, "C".repeat(43), "Ewa", T0 + 40, "203.0.113.9");
     await flush();
@@ -716,10 +722,13 @@ describe("undoing a show and reporting", () => {
     await settle(made.room.ctx);
     const gate = gateNextSettle(world);
     vi.setSystemTime(T0 + 30);
-    const first = made.room.room.webSocketMessage(made.ws, JSON.stringify({ type: "settings", hillId: "own-16" }));
+    const first = made.room.room.webSocketMessage(
+      made.ws,
+      JSON.stringify({ type: "settings", hillIds: ["own-16"], doubleCup: false }),
+    );
     await gate.entered.promise;
     await made.room.room.webSocketMessage(made.ws, JSON.stringify({ type: "ready", ready: true }));
-    expect(storedState(made.room.ctx)).toMatchObject({ hillId: "own-16", players: [{ ready: true }] });
+    expect(storedState(made.room.ctx)).toMatchObject({ hillIds: ["own-16"], players: [{ ready: true }] });
     gate.gate.resolve(undefined);
     await first;
     await settle(made.room.ctx);

@@ -1,4 +1,5 @@
 import type { RoomView } from "../../multiplayer/room-protocol";
+import { roundOnHill } from "../../multiplayer/room-schedule";
 import { ROOMS_TEXT, UI_TEXT } from "../../text/ui-text";
 import { Check } from "../setup-controls";
 import type { RoomResults } from "./room-results";
@@ -40,7 +41,7 @@ function WaitingRowLine({
 /** What follows the own jump in the running round: the distance, the table so far and those still jumping. */
 export function WaitStage({ view, results, onOpenPlayer }: StageProps) {
   const ownRow = results.rows.find((row) => row.own);
-  const ownCell = ownRow?.cells[view.round - 1];
+  const ownCell = ownRow?.cells.at(-1);
   const ownText = ownCell?.kind === "score" ? ownCell.text : null;
   return (
     <>
@@ -54,7 +55,7 @@ export function WaitStage({ view, results, onOpenPlayer }: StageProps) {
       )}
       <RoomTable
         rows={results.rows}
-        columns={[{ round: view.round, label: UI_TEXT.competition.columns.distance }]}
+        columns={[{ round: roundOnHill(view.round), label: UI_TEXT.competition.columns.distance }]}
         caption={ROOMS_TEXT.wait.table}
         onOpenPlayer={onOpenPlayer}
       />
@@ -87,7 +88,7 @@ export function BetweenStage({ view, results, onOpenPlayer }: StageProps) {
       <p className="note">{caption}</p>
       <RoomTable
         rows={results.rows}
-        columns={[{ round: view.round, label: UI_TEXT.competition.columns.jump(view.round) }]}
+        columns={[{ round: roundOnHill(view.round), label: UI_TEXT.competition.columns.jump(roundOnHill(view.round)) }]}
         caption={caption}
         onOpenPlayer={onOpenPlayer}
       />
