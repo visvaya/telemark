@@ -5,6 +5,7 @@ import { field } from "../game/field";
 import { OWN_HILLS } from "../game/hill-choice";
 import { ROOM } from "../multiplayer/room-rules";
 import { encodeInputs } from "../storage/input-codec";
+import { RoomList } from "./room-list-object";
 import { ROOM_CLOSE_CODES } from "./room-session";
 import { installCloudflareGlobals, type FakeWebSocket } from "./test-support/cloudflare-workers";
 import {
@@ -234,7 +235,9 @@ describe("between the hills of a room", () => {
     const old = String(field(row, "content")).replace('"hillCount":1,', "");
     expect(old).not.toContain("hillCount");
     database.prepare("UPDATE list_meta SET content = ? WHERE id = 1").run(old);
-    expect(await played.list.object.rooms(played.now())).toMatchObject([{ hillCount: 1 }]);
-    expect(await played.list.object.resolveCode(played.code)).toBe(played.id);
+    // A new object, as after a wake: the running one keeps what it has read.
+    const woken = new RoomList(played.allowance.list.ctx, played.env);
+    expect(await woken.rooms(played.now())).toMatchObject([{ hillCount: 1 }]);
+    expect(await woken.resolveCode(played.code)).toBe(played.id);
   });
 });
