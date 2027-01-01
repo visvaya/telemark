@@ -6,9 +6,10 @@ import { withContest, type SaveData } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
 import type { Screen } from "./app-screen";
 import { contestDescription, contestMenuLine, missingHillsMessage } from "./contest-description";
-import { keepUnless, removal } from "./contest-removal";
+import type { ContestRemoval } from "./contest-removal";
 import type { ChosenContest } from "./competition-setup-screen";
 import type { SetupFolds } from "./setup-parts";
+import type { RecordWrite } from "./record-save";
 import { CONTEST_FILE_MAX_BYTES, readContestFile } from "../storage/contest-file";
 
 const refused = (message: string): ChosenContest => ({ kind: "refused", message });
@@ -20,18 +21,15 @@ const refused = (message: string): ChosenContest => ({ kind: "refused", message 
 export function useKeptContest(
   show: (next: Screen) => void,
   save: SaveData,
-  update: (next: (current: SaveData) => SaveData) => void,
-  updateKeepingStored: (
-    next: (current: SaveData) => SaveData,
-    keep: (local: SaveData, stored: SaveData) => SaveData,
-  ) => void,
+  update: (next: (current: SaveData) => SaveData, onStored?: (write: RecordWrite) => void) => void,
+  removeContest: (removal: ContestRemoval) => void,
   allHills: readonly HillChoice[],
 ) {
   const contest = useCompetition(
     show,
     save.settings.outfit,
-    (kind, kept) => update((prev) => withContest(prev, kind, kept)),
-    (put) => updateKeepingStored(removal(put), keepUnless(put)),
+    (kind, kept, onStored) => update((prev) => withContest(prev, kind, kept), onStored),
+    removeContest,
   );
   const [folded, setFolded] = useState<Record<string, boolean>>({});
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});

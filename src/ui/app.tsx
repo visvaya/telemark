@@ -55,6 +55,7 @@ import { extraContestScreen } from "./contest-extra-screens";
 import { contestJumpScreen } from "./contest-jump-screen";
 import { useContestFlow } from "./use-contest-flow";
 import type { Screen } from "./app-screen";
+import type { ContestRemoval } from "./contest-removal";
 import { contestRoute, playAgain } from "./contest-route";
 import { useKeptContest } from "./use-kept-contest";
 import { roomsRoute } from "./rooms-route";
@@ -466,14 +467,11 @@ function useStoredSave() {
   /** Stores the change; `onStored` hears how the write went, or that the change left the save as it was. */
   const update = (next: (current: SaveData) => SaveData, onStored?: (write: RecordWrite) => void) =>
     sync.update({ next, onStored: hearing(onStored) });
-  /** Stores the change, keeping of the save read at the write what `keep` leaves, and taking the rest from here. */
-  const updateKeepingStored = (
-    next: (current: SaveData) => SaveData,
-    keep: (local: SaveData, stored: SaveData) => SaveData,
-  ) => sync.update({ next, keep, onStored: hearing() });
+  /** Removes this window's competition, deciding again on the save read at the write. */
+  const removeContest = (removal: ContestRemoval) => sync.update({ ...removal, onStored: hearing(removal.onStored) });
   const persistent = backend.name !== "memory" && !saveFailed;
   const kept = backend.name !== "memory";
-  return { save, loaded, persistent, kept, saveKept: kept && persistent, update, updateKeepingStored };
+  return { save, loaded, persistent, kept, saveKept: kept && persistent, update, removeContest };
 }
 
 /**
@@ -737,7 +735,7 @@ export function App({ diagnostics, privacy }: AppProps) {
   // Named while drawing, so that an error of drawing a screen carries its name.
   privacy.onScreen(screen.kind);
   const allHills = [...OWN_HILLS, ...originalHills];
-  const keptContest = useKeptContest(show, save, update, stored.updateKeepingStored, allHills);
+  const keptContest = useKeptContest(show, save, update, stored.removeContest, allHills);
   const challenge = useChallenge(save, update, screen.kind);
   const settingsFolds = useSettingsFolds();
   const training = useTrainingRoute({

@@ -5,7 +5,7 @@ import { keptOf, type SavedContest } from "../game/contest-save";
 import { OWN_HILLS } from "../game/hill-choice";
 import { emptySave, withContest, withSettings, type SaveData } from "../storage/save-data";
 import { loadSave, memoryBackend, saveSave, type StorageBackend } from "../storage/save-store";
-import { keepUnless, removal } from "./contest-removal";
+import { ownContests } from "./contest-removal";
 import { saveSync } from "./save-sync";
 
 const hill = OWN_HILLS[0];
@@ -48,6 +48,13 @@ function windowOn(backend: StorageBackend, held: SaveData) {
   return { sync, save: () => save };
 }
 
+/** The removal by a window that has put `known` in the save. */
+function removalOf(known: SavedContest) {
+  const own = ownContests();
+  own.put(known);
+  return own.remove("individual");
+}
+
 /**
  * A window that holds `known`, the competition it last stored or resumed, over a storage that holds `stored` by
  * now, ends or leaves that game. Gives the individual contest's place in the window and in the storage.
@@ -55,11 +62,7 @@ function windowOn(backend: StorageBackend, held: SaveData) {
 async function removeKnown(known: SavedContest, stored: SavedContest | null, backend = memoryBackend()) {
   await saveSave(backend, withContest(emptySave(), "individual", stored));
   const window = windowOn(backend, withContest(emptySave(), "individual", known));
-  window.sync.update({
-    next: removal(known),
-    keep: keepUnless(known),
-    onStored: () => undefined,
-  });
+  window.sync.update(removalOf(known));
   await settled();
   return { window: window.save().contests.individual, storage: (await loadSave(backend)).contests.individual };
 }
@@ -95,7 +98,7 @@ describe("removing a competition that went on in another window", () => {
     const failing: StorageBackend = { ...memoryBackend(), set: () => Promise.reject(new Error("full")) };
     const window = windowOn(failing, withContest(emptySave(), "individual", ordinary));
     const mine = sharedContest("between");
-    window.sync.update({ next: removal(mine), keep: keepUnless(mine), onStored: () => undefined });
+    window.sync.update(removalOf(mine));
     await settled();
     expect(window.save().contests.individual).toEqual(ordinary);
   });
@@ -115,7 +118,7 @@ async function refusedRemoval(mine: SavedContest, stored: SavedContest) {
     set: (key, value) => late(() => (full ? Promise.reject(new Error("The storage is full")) : memory.set(key, value))),
   };
   const window = windowOn(backend, withContest(emptySave(), "individual", mine));
-  window.sync.update({ next: removal(mine), keep: keepUnless(mine), onStored: () => undefined });
+  window.sync.update(removalOf(mine));
   await settled();
   const change = async (next: (save: SaveData) => SaveData) => {
     window.sync.update({ next, onStored: () => undefined });
@@ -203,5 +206,98 @@ describe("a removal of a competition that the storage refused", () => {
     await here.change((save) => withContest(save, "individual", null));
     expect(await here.storage()).toBeNull();
     expect(here.window.save().contests.individual).toBeNull();
+  });
+});
+
+/** One window whose writes the storage refuses while `full` is set, with what it has put in the save. */
+function playingWindow() {
+  const memory = memoryBackend();
+  const storage = { full: false };
+  const backend: StorageBackend = {
+    ...memory,
+    set: (key, value) => (storage.full ? Promise.reject(new Error("The storage is full")) : memory.set(key, value)),
+  };
+  const window = windowOn(backend, emptySave());
+  const own = ownContests();
+  return {
+    storage,
+    put: async (contest: SavedContest) => {
+      window.sync.update({
+        next: (save) => withContest(save, contest.settings.kind, contest),
+        onStored: own.put(contest),
+      });
+      await settled();
+    },
+    remove: async (kind: SavedContest["settings"]["kind"]) => {
+      window.sync.update(own.remove(kind));
+      await settled();
+    },
+    change: async () => {
+      window.sync.update({ next: soundOff, onStored: () => undefined });
+      await settled();
+    },
+    otherStores: (contest: SavedContest) => saveSave(memory, withContest(emptySave(), contest.settings.kind, contest)),
+    owns: own.owns,
+    shown: () => window.save().contests,
+    stored: async () => (await loadSave(memory)).contests,
+  };
+}
+
+describe("a competition one of whose writes the storage refused", () => {
+  const between = sharedContest("between");
+  const finished = sharedContest("finished");
+
+  it("does not come back in its earlier state once it is ended", async () => {
+    const here = playingWindow();
+    await here.put(between);
+    here.storage.full = true;
+    await here.put(finished);
+    here.storage.full = false;
+    await here.remove("individual");
+    expect((await here.stored()).individual).toBeNull();
+    expect(here.shown().individual).toBeNull();
+  });
+
+  it("gives way to what another window stored meanwhile, even an earlier state of its own stored before", async () => {
+    const here = playingWindow();
+    await here.put(between);
+    await here.put(finished);
+    // The write of `finished` landed, so `between` in the storage is another window's doing.
+    await here.otherStores(between);
+    await here.remove("individual");
+    expect((await here.stored()).individual).toEqual(between);
+  });
+
+  it("stays when it is opened again after a refused removal", async () => {
+    const here = playingWindow();
+    await here.put(between);
+    here.storage.full = true;
+    await here.remove("individual");
+    here.storage.full = false;
+    await here.put(between);
+    await here.change();
+    expect((await here.stored()).individual).toEqual(between);
+    expect(here.shown().individual).toEqual(between);
+  });
+
+  it("leaves a team competition alone", async () => {
+    const run = hill && startRun([hill], { ...DEFAULT_COMPETITION_SETTINGS, kind: "team" }, 3, () => 1, "centimetre");
+    if (!run) throw new Error("no run");
+    const team = keptOf(run, "board");
+    const here = playingWindow();
+    await here.put(team);
+    await here.put(between);
+    await here.remove("individual");
+    expect(here.shown().individual).toBeNull();
+    expect(here.shown().team).toEqual(team);
+  });
+
+  it("is the window's own only in the state put last", () => {
+    const own = ownContests();
+    expect(own.owns(between)).toBe(false);
+    own.put(between);
+    own.put(finished);
+    expect(own.owns(finished)).toBe(true);
+    expect(own.owns(between)).toBe(false);
   });
 });

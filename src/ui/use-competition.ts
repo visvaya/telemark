@@ -8,7 +8,7 @@ import {
 } from "../game/competition";
 import { contestJumpHud } from "../game/competition-board";
 import { cpuCompetitionJump, type CpuJumpOutcome } from "../game/competition-jump";
-import { isSameContest, keptOf, runOfKept, type ContestPlace, type SavedContest } from "../game/contest-save";
+import { keptOf, runOfKept, type ContestPlace, type SavedContest } from "../game/contest-save";
 import { cupLeaders, cupPhase } from "../game/cup";
 import {
   competitionOf,
@@ -29,8 +29,10 @@ import { newSeed, startComputedJump } from "../game/training-session";
 import type { PointsRule } from "../sim/jump-logic";
 import { UI_TEXT } from "../text/ui-text";
 import { chosenOf, competitorName, competitorOutfit, competitorRecordHolder, rivalsOf } from "./competition-names";
+import { ownContests, type ContestRemoval } from "./contest-removal";
 import { recordedInput, type ReplaySource } from "./jump-replay";
 import type { ContestJump } from "./jump-screen";
+import type { RecordWrite } from "./record-save";
 
 type Show = (
   screen:
@@ -118,20 +120,19 @@ interface ShownJump {
 export function useCompetition(
   show: Show,
   ownOutfit: Outfit,
-  keep: (kind: CompetitionKind, contest: SavedContest) => void,
-  drop: (put: SavedContest) => void,
+  keep: (kind: CompetitionKind, contest: SavedContest, onStored: (write: RecordWrite) => void) => void,
+  drop: (removal: ContestRemoval) => void,
 ) {
   const [run, setRun] = useState<CompetitionRun | null>(null);
   const [jump, setJump] = useState<ShownJump | null>(null);
   /** The run after the jump on the screen, once the player's jump counts. */
   const playerNext = useRef<CompetitionRun | null>(null);
 
-  /** The competition as this window last put it in the save, which tells its own from another window's. */
-  const written = useRef<SavedContest | null>(null);
+  /** What this window has put in the save, which tells its own competition from another window's. */
+  const [own] = useState(ownContests);
 
   const put = (contest: SavedContest) => {
-    written.current = contest;
-    keep(contest.settings.kind, contest);
+    keep(contest.settings.kind, contest, own.put(contest));
   };
   const store = (current: CompetitionRun, place: ContestPlace) => put(keptOf(current, place));
   const board = (next: CompetitionRun) => {
@@ -148,7 +149,7 @@ export function useCompetition(
 
   /** The competition is kept no longer: ended by the player, or over and its result seen. */
   const discard = () => {
-    if (written.current) drop(written.current);
+    if (run) drop(own.remove(run.settings.kind));
   };
 
   /** Shows the jump of the next jumper: the player's, or a watched computer jumper's. */
@@ -191,7 +192,7 @@ export function useCompetition(
     },
     discard,
     /** Whether the kept competition is still the one this window put there. */
-    owns: (kept: SavedContest | null): boolean => written.current !== null && isSameContest(kept, written.current),
+    owns: own.owns,
     /** After a competition of a cup: its standings, or the end screen after the last. */
     standings: () => {
       if (!run) return;
