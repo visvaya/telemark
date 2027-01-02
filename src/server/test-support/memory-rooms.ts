@@ -37,6 +37,7 @@ export function memoryRooms(startMs: number) {
     access: string;
     name: string | null;
     places: number;
+    computerLevel: number | null;
     nowMs: number;
   }[] = [];
   const limited: string[] = [];
@@ -86,6 +87,7 @@ export function memoryRooms(startMs: number) {
           access: request.access,
           name: request.name,
           places: request.places,
+          computerLevel: request.computerLevel,
           nowMs: request.nowMs,
         });
         return { ok: true as const, code: answer.code };

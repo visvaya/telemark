@@ -236,6 +236,7 @@ export class MultiplayerRoom extends DurableObject {
       access: request.access,
       name: request.name,
       places: request.places,
+      computerLevel: request.computerLevel,
       networkKey,
       owner: request.owner ?? null,
     });

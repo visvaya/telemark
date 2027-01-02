@@ -265,6 +265,7 @@ export function RoomsApp({
       access: fields.access,
       name: fields.roomName,
       places: fields.places,
+      computerLevel: fields.computerLevel,
     });
     if (routeToken.current !== startedAt) return null;
     if (!answer.ok) return makeRoomErrorText(answer.error);

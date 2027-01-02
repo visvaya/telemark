@@ -93,6 +93,12 @@ describe("a room in the host's runtime", () => {
     expect(ctx.alarmMs).toBe(T0 + ROOM.IDLE_ROOM_MS);
   });
 
+  it("makes a room with the computer jumpers asked for", async () => {
+    const ctx = createFakeDurableObjectState(CODE);
+    await newRoom(ctx).create(createRequest(ctx, { computerLevel: 2 }));
+    expect(stored(ctx)).toMatchObject({ computerLevel: 2 });
+  });
+
   it("refuses a code with no living room by reading only, and an upgrade that is not a WebSocket", async () => {
     const ctx = createFakeDurableObjectState("YYYYYY");
     const room = newRoom(ctx);

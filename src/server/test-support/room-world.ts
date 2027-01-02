@@ -1,3 +1,4 @@
+import type { CpuLevelSetting } from "../../game/competition-common";
 import { vi } from "vitest";
 
 import { CHALLENGE_REVISION } from "../../challenge/challenge-rules";
@@ -153,6 +154,7 @@ export function createRequest(
     access?: "hidden" | "closed" | "open";
     name?: string | null;
     places?: number;
+    computerLevel?: CpuLevelSetting | null;
     nowMs?: number;
   } = {},
 ) {
@@ -163,6 +165,7 @@ export function createRequest(
     access: overrides.access ?? ("hidden" as const),
     name: overrides.name ?? null,
     places: overrides.places ?? ROOM.DEFAULT_PLACES,
+    computerLevel: overrides.computerLevel ?? null,
     nowMs: overrides.nowMs ?? T0,
   };
 }

@@ -256,6 +256,7 @@ export interface RoomOptions {
   access?: RoomAccess;
   name?: string | null;
   places: number;
+  computerLevel?: CpuLevelSetting | null;
   networkKey: string;
   owner?: string | null;
 }
@@ -297,7 +298,7 @@ export function createRoom(code: string, hillId: string, nowMs: number, options:
     lastActivityMs: nowMs,
     nextPlayerNumber: 1,
     players: [],
-    computerLevel: null,
+    computerLevel: options.computerLevel ?? null,
     computers: [],
     bans: [],
     seen: [],
