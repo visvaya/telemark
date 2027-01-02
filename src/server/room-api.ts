@@ -20,7 +20,8 @@ const ROOMS_API_PATH = "/api/rooms";
 /** The header the API uses to hand the network to the room; the room keeps neither the address nor its tags. */
 export const ROOM_NETWORK_HEADER = "x-telemark-network";
 /**
- * How many bytes of a room-making body are read: enough for a hill id, access, name, places, a computer level and the JSON around them.
+ * How many bytes of a room-making body are read: enough for a hill id, access, name, places, a computer level and
+ * the JSON around them.
  * @internal Exported for tests; the API uses it in this module.
  */
 export const MAX_ROOM_BODY_BYTES = 1024;

@@ -350,6 +350,11 @@ for (const [width, height] of PHONES) {
     await expect(rematch).toBeVisible();
     expect(await isAbove(count, table), "the count").toBe(true);
     expect(await isAbove(rematch, table), "the rematch").toBe(true);
+    const box = await rematch.boundingBox();
+    const bar = await page.locator(".screen-bar").boundingBox();
+    expect(box === null || bar === null ? Number.NaN : box.y + box.height, "no scrolling").toBeLessThanOrEqual(
+      bar?.y ?? Number.NaN,
+    );
     expect(await isAbove(table, button(page, pl.rooms.room.settings)), "the settings").toBe(true);
     expect(await isAbove(table, button(page, pl.rooms.room.leave)), "leaving").toBe(true);
     await expectFits(page, "the end of the contest on a phone");
@@ -381,6 +386,38 @@ for (const [width, height] of PHONES) {
     await expectFits(page, "the end of several hills on a phone");
   });
 }
+
+/** The two widths of a tablet and a computer, where the buttons of a screen stand in a row. */
+const WIDE = [
+  [820, 1180],
+  [1280, 800],
+] as const;
+
+for (const [width, height] of WIDE) {
+  test(`at ${width} px the rematch starts on the left edge of the other buttons`, async ({ page, traits }) => {
+    test.skip(!traits.desktop, "the widths are set by the test");
+    await page.setViewportSize({ width, height });
+    const world = roomWorld({ bots: FINISHED_BOTS });
+    ownStageRoom(world, { phase: "finished", ownScores: [{ distanceM: 90, points: 110, fell: false }, null] });
+    await joinAsOwn(page, traits, "ACDEFG", world);
+    const left = async (name: string) => (await button(page, name).boundingBox())?.x ?? Number.NaN;
+    expect(Math.abs((await left(pl.rooms.result.rematch)) - (await left(pl.rooms.room.settings)))).toBeLessThanOrEqual(
+      1,
+    );
+  });
+}
+
+test("rows of one line in the table of a room stay low on a computer", async ({ page, traits }) => {
+  test.skip(!traits.desktop, "the width is set by the test");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const world = roomWorld({ bots: FINISHED_BOTS });
+  ownStageRoom(world, { phase: "finished", ownScores: [{ distanceM: 90, points: 110, fell: false }, null] });
+  await joinAsOwn(page, traits, "ACDEFG", world);
+  const rows = page.locator(".contest-table tbody tr").filter({ has: page.locator(".rooms-table-open") });
+  await expect(rows.first()).toBeVisible();
+  const heights = await rows.evaluateAll((all) => all.map((row) => row.getBoundingClientRect().height));
+  expect(Math.max(...heights)).toBeLessThanOrEqual(46);
+});
 
 /** The browser locale of each language and its word for the room, which the words for the leader must name. */
 const ROOM_WORDS: Readonly<Record<LanguageId, readonly [locale: string, word: string]>> = {

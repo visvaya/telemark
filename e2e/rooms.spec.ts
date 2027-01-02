@@ -105,6 +105,25 @@ test("the list shows rooms, the empty state, a failure and asks again only on re
   await expect(page.locator(".rooms-list-row")).toHaveCount(3);
 });
 
+test("the fields of a new room end where the line under the header does on a 320 px phone", async ({
+  page,
+  traits,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await serveRooms(page, roomWorld({ listMode: "empty" }));
+  await openRooms(page, traits);
+  await press(button(page, pl.rooms.mode.make), traits);
+  await expect(heading(page, pl.rooms.make.subtitle, 2)).toBeVisible();
+  const ruleRight = await page
+    .locator(".rule")
+    .first()
+    .evaluate((rule) => rule.getBoundingClientRect().right);
+  for (const name of [pl.rooms.yourName, pl.rooms.make.roomName]) {
+    const box = await page.getByRole("textbox", { name }).boundingBox();
+    expect(Math.abs((box === null ? Number.NaN : box.x + box.width) - ruleRight), name).toBeLessThanOrEqual(1);
+  }
+});
+
 test("making a room saves the shared name, sends its settings and shares the current link", async ({
   page,
   traits,

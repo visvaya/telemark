@@ -446,18 +446,15 @@
     white-space: nowrap;
   }
 
-  /* Two falls beside their distances can leave a name no room: the word goes under where the column is short. */
-  .contest-table.rounds-2 .contest-jump {
-    white-space: normal;
-  }
-
-  .contest-table.rounds-2 .contest-distance {
-    white-space: nowrap;
-  }
-
   /* Two jumps with their points would leave the name no room, so the points stand under each distance. */
   .contest-team-detail-table.rounds-2 .contest-jump-points {
     display: block;
+  }
+
+  /* A name that is a button is high enough by itself, so its row takes no padding around it. */
+  .contest-table button {
+    margin: -4px 0;
+    padding: 4px 0;
   }
 
   .contest-team-toggle {
@@ -466,6 +463,13 @@
 
   .contest-team-marker {
     margin-top: 0;
+  }
+}
+
+/* Below this width two falls beside their distances can leave a name no room, so the word may go under. */
+@media (min-width: 1100px) and (max-width: 1599px) {
+  .contest-table.rounds-2 .contest-jump {
+    white-space: normal;
   }
 }
 

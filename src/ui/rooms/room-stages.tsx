@@ -201,28 +201,29 @@ interface RematchProps {
 
 /** The leader's rematch with the count of the ready; for everyone else who may start it and their ready check. */
 export function RematchActions({ leader, live, onRematch, onReady, ownReady, ready }: RematchProps) {
+  if (!leader) {
+    return (
+      <>
+        <p className="note">{ROOMS_TEXT.result.rematchByLeader}</p>
+        <Check
+          label={ROOMS_TEXT.room.readyCheck}
+          checked={ownReady}
+          onChange={(on) => {
+            if (live) onReady(on);
+          }}
+        />
+      </>
+    );
+  }
   return (
-    <div className="rooms-room-actions rooms-stage-actions">
-      {leader ? (
-        <>
-          <p className="note">{ROOMS_TEXT.room.readyCount(ready.ready, ready.total)}</p>
-          <button type="button" className="row pixel-button main-action" aria-disabled={!live} onClick={onRematch}>
-            {ROOMS_TEXT.result.rematch}
-          </button>
-        </>
-      ) : (
-        <>
-          <p className="note">{ROOMS_TEXT.result.rematchByLeader}</p>
-          <Check
-            label={ROOMS_TEXT.room.readyCheck}
-            checked={ownReady}
-            onChange={(on) => {
-              if (live) onReady(on);
-            }}
-          />
-        </>
-      )}
-    </div>
+    <>
+      <p className="note">{ROOMS_TEXT.room.readyCount(ready.ready, ready.total)}</p>
+      <div className="rooms-room-actions rooms-stage-actions">
+        <button type="button" className="row pixel-button main-action" aria-disabled={!live} onClick={onRematch}>
+          {ROOMS_TEXT.result.rematch}
+        </button>
+      </div>
+    </>
   );
 }
 

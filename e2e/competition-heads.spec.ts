@@ -121,4 +121,26 @@ test("falls in the jumps of both rounds leave the names whole and clear of the l
     for (const problem of await crowdedRows(page)) problems.push(`${width} px: ${problem}`);
   }
   expect(problems).toEqual([]);
+  // The last width leaves the columns room, so each word stays beside its distance.
+  const beside = await page.locator(".contest-table tbody .contest-jump:has(.contest-fell)").evaluateAll((cells) =>
+    cells.map((cell) => {
+      const distance = cell.querySelector(".contest-distance")?.getBoundingClientRect();
+      const word = cell.querySelector(".contest-fell")?.getBoundingClientRect();
+      // Boxes of neighbouring lines overlap in this font, so the tops tell the lines apart.
+      return distance !== undefined && word !== undefined && word.top < distance.top + distance.height / 2;
+    }),
+  );
+  expect(beside.length).toBeGreaterThanOrEqual(2);
+  expect(beside).not.toContain(false);
+});
+
+test("rows of one line in the team table stay low on a computer", async ({ page, traits }) => {
+  test.skip(!traits.desktop, "the width is set by the test");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openMenu(page);
+  await startCpuTeamCup(page, traits);
+  const rows = page.locator(".contest-team-table tbody tr");
+  await expect(rows.first()).toBeVisible();
+  const heights = await rows.evaluateAll((all) => all.map((row) => row.getBoundingClientRect().height));
+  expect(Math.max(...heights)).toBeLessThanOrEqual(46);
 });

@@ -97,6 +97,27 @@ test("on a short screen held sideways the version starts where the title does", 
   expect(Math.abs((await inkLeft(".menu-version")) - (await inkLeft(".menu-header h1")))).toBeLessThanOrEqual(1);
 });
 
+for (const [width, height] of [
+  [844, 390],
+  [932, 430],
+] as const) {
+  test(`at ${width} px held sideways the language label ends where the line under the header does`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await openMenu(page);
+    await page.evaluate(() => document.fonts.ready);
+    const ruleRight = await page
+      .locator(".rule")
+      .first()
+      .evaluate((rule) => rule.getBoundingClientRect().right);
+    const labelRight = await page
+      .locator(".language-choice-face")
+      .evaluate((face) => Math.max(...[...face.children].map((part) => part.getBoundingClientRect().right)));
+    expect(Math.abs(labelRight - ruleRight)).toBeLessThanOrEqual(1);
+  });
+}
+
 test("the language picker changes the language at once, keeps the focus and is kept after a reload", async ({
   page,
 }) => {

@@ -403,10 +403,11 @@
     line-height: 1.25;
   }
 
-  /* The basis leaves out the margin by which the version stands before its line, so alone it does not move up. */
+  /* The basis leaves out the margins by which the version and the language stand out of their line, so neither
+     moves up alone. */
   .menu-homage {
     order: 2;
-    flex: 1 1 212px;
+    flex: 1 1 224px;
     min-width: 0;
     margin: 0;
     font-size: 12px;
@@ -420,7 +421,6 @@
 
   .language-choice {
     order: 4;
-    margin-right: 0;
   }
 
   .language-choice-face {

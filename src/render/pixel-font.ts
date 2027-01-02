@@ -254,8 +254,9 @@ function bodyOf(ch: string): { rows: readonly string[]; top: number } {
 /**
  * Whether the font draws a character with a glyph of its own (lower case as its capital), rather than the question
  * mark it puts for any other; marks that combine with the letter before and the thin space before units draw
- * nothing, so they do not count, and "#" is kept for the number after a shared name. Also tells which characters names may keep, so the wide glyphs given to the
- * font do not count either: a name stays whole whatever language the game is in.
+ * nothing, so they do not count, and "#" is kept for the number after a shared name. Also tells which characters
+ * names may keep, so the wide glyphs given to the font do not count either: a name stays whole whatever language
+ * the game is in.
  */
 export function fontDraws(ch: string): boolean {
   return !COMBINING.test(ch) && ch !== UNIT_GAP && ch !== "#" && ownBodyOf(ch) !== null;
