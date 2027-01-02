@@ -197,9 +197,14 @@
   .settings-group .contest-table.rooms-table th.contest-total {
     width: 1%;
   }
-  /* A unit beside each distance would divide a name of usual length. */
+  /* A unit beside each distance would divide a name of usual length: the headings carry it instead. */
   .contest-table.rooms-table.rounds-2 .contest-unit {
     display: none;
+  }
+  .contest-table.rooms-table.rounds-2 .contest-jump-label::after {
+    /* A line of its own: beside the label it can widen the column and divide names. */
+    display: block;
+    content: "(m)";
   }
 }
 /* Two jumps with a fall each would read as one run of words. Beside the chat the names need the width. */

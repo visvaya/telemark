@@ -57,7 +57,7 @@ export function RoomTable({ rows, columns, caption, onOpenPlayer, second = false
                 role="columnheader"
                 scope="col"
                 className={`contest-jump contest-jump-${position}`}
-                aria-label={column.label}
+                aria-label={columns.length === 1 ? column.label : `${column.label} (m)`}
               >
                 <span className={columns.length === 1 ? undefined : "contest-jump-label"} aria-hidden="true">
                   {column.label}

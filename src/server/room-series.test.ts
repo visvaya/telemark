@@ -191,8 +191,9 @@ function expectWhole(played: Played, count: number, hills = LIST.length): void {
   const state = played.state();
   expect(state).toMatchObject({ phase: "finished", round: hills * ROOM.ROUND_COUNT });
   const jumpers = [state["players"], state["computers"]].flat();
-  const placed = jumpers.map((jumper) => [field(jumper, "hillPlaces")].flat().length);
-  expect(placed).toEqual(Array.from({ length: count }, () => hills));
+  const places = jumpers.map((jumper) => [field(jumper, "hillPlaces")].flat());
+  expect(places.map((one) => one.length)).toEqual(Array.from({ length: count }, () => hills));
+  expect(places.flat()).not.toContain(null);
   expect(played.allowance.grants.every((grant) => grant.outcome === "granted")).toBe(true);
   expect(played.ctx.deleted).toBe(0);
   const ended = played.sockets.flatMap((ws) => ws.closeCalls).filter((call) => call.code === ROOM_CLOSE_CODES.ended);
