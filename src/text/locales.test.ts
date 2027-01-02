@@ -6,7 +6,7 @@ import { OWN_HILL_SPECS } from "../hills/own-hills";
 import { ROOM } from "../multiplayer/room-rules";
 import { JAPANESE_GLYPHS } from "../render/japanese-glyphs";
 import { fontDraws, setWideGlyphs, textWidth } from "../render/pixel-font";
-import { LANGUAGE_IDS } from "./language";
+import { LANGUAGE_IDS, type LanguageId } from "./language";
 import type { Messages } from "./messages";
 import type { RoomsMessages } from "./rooms-messages";
 import { catalogProblems } from "./test-support/catalog-rules";
@@ -152,6 +152,29 @@ describe("a distance and its unit", () => {
 });
 
 // The paragraph before the daily challenge's is the rooms'; it tells how long a room is kept without activity.
+/** The stem of each language's word for the room, in lower case. */
+const ROOM_STEMS: Readonly<Record<LanguageId, string>> = {
+  pl: "pokój",
+  en: "room",
+  de: "raum",
+  nb: "rom",
+  sl: "sob",
+  fi: "huone",
+  fr: "salon",
+  ja: "ルーム",
+  cs: "místnost",
+  sk: "miestnos",
+};
+
+describe("the notes about the leader of a room, shown beside the winner", () => {
+  it.each(LANGUAGE_IDS)("say that it is the leader of the room, in %s", (id) => {
+    const rooms = ROOM_CATALOGS_BY_ID[id];
+    for (const note of [rooms?.result.rematchByLeader, rooms?.series.nextByLeader]) {
+      expect(note?.toLowerCase().replaceAll(String.fromCodePoint(0xad), "")).toContain(ROOM_STEMS[id]);
+    }
+  });
+});
+
 describe("the minutes a multiplayer room is kept", () => {
   it.each(ALL_CATALOGS)("are told as the rules have them in %s", (_id, messages) => {
     expect(messages.about.privacy.paragraphs.at(-2)).toContain(String(ROOM.IDLE_ROOM_MS / 60_000));
