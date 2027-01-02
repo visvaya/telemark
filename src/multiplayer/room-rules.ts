@@ -49,6 +49,8 @@ export const ROOM = {
   NEXT_ROUND_MS: 60_000,
   /** In the lobby and after the end, ready others wait this long for an idle leader before taking the lead. */
   LEADER_PASS_MS: 60_000,
+  /** After a hill nobody jumped, the others wait this long for an idle leader, ready or not. */
+  LEADER_IDLE_BREAK_MS: 5 * 60_000,
   /** A leader ticking hills is told to the room at most this often, well within the time above. */
   HILL_TICK_NOTICE_MS: 20_000,
   /** How many banned players a room keeps; the oldest are forgotten first. */

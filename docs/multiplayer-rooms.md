@@ -46,10 +46,13 @@ The numbers are in `src/multiplayer/room-rules.ts`.
     is. When the stand-in is lost as well, the same rule finds the next one.
   - The leader is there but does nothing. Between the rounds, also between two hills, the next round starts by itself
     after 60 s (the view says when). The next hill is an exception: after a hill on which no player in the room made a
-    jump, whatever the computer jumpers did, the break waits for the leader's start, no time is shown and the room ends by its idle limit as in the
-    lobby; the lead does not pass for idleness in a break. In the lobby and after the end: when at least one other
+    jump, whatever the computer jumpers did, the break waits for the leader's start, no time is shown and the room ends
+    by its idle limit as in the lobby. In that break, when the leader is connected but has done nothing for 5 minutes
+    since the hill ended and at least one other player is connected, the lead passes for good to the next one, ready or
+    not. A break with a running time never passes the lead. In the lobby and after the end: when at least one other
     player is connected and all the others have been ready for 60 s, the lead passes for good to the next one. `ready`
-    therefore also works after the end. Any act of the leader starts the 60 s again. When the leader opens the choice
+    therefore also works after the end. Any act of the leader starts the 60 s, or the 5 minutes, again. A lead that
+    passes for idleness is no activity: a room where nobody does anything still ends. When the leader opens the choice
     of hills and while they tick hills, which are sent only once chosen, the game sends the room's current choice
     again, at most once in 20 s, and that counts as an act.
   - Nobody is connected: the lead stays; whoever returns first leads when the leader's 30 s are over. When the last

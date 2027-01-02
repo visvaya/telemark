@@ -55,18 +55,23 @@ function dropOldClaims(state: RoomState, nowMs: number): RoomState {
   return kept.length === state.reclaims.length ? state : { ...state, reclaims: kept };
 }
 
-/** When the idle leader's lead passes in the lobby or after the end; null when no such countdown runs. */
+/**
+ * When the idle leader's lead passes: in the lobby or after the end with the others ready, and in a break that has no
+ * countdown, which only the leader can end. Null when no such countdown runs.
+ */
 export function passLeaderAt(state: RoomState): number | null {
-  if (state.phase !== "lobby" && state.phase !== "finished") return null;
+  if (state.phase === "round" || (state.phase === "between" && state.nextRoundAtMs !== null)) return null;
   const leader = leaderOf(state);
   if (leader?.connected !== true) return null;
   const others = state.players.filter((player) => player.id !== state.hostId && player.connected);
-  if (others.length === 0 || others.some((player) => !player.ready || player.readyAtMs === null)) return null;
+  if (others.length === 0) return null;
+  if (state.phase === "between") return state.leaderActAtMs + ROOM.LEADER_IDLE_BREAK_MS;
+  if (others.some((player) => !player.ready || player.readyAtMs === null)) return null;
   const since = Math.max(state.leaderActAtMs, ...others.map((player) => player.readyAtMs ?? state.leaderActAtMs));
   return since + ROOM.LEADER_PASS_MS;
 }
 
-/** Checks the lost leader's thirty seconds and the idle leader's sixty seconds, changing the lead as they say. */
+/** Checks the lost leader's thirty seconds and the idle leader's countdown, changing the lead as they say. */
 export function normalizeLeadership(state: RoomState, nowMs: number): RoomState {
   let next = dropOldClaims(state, nowMs);
   const leader = leaderOf(next);

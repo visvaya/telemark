@@ -140,7 +140,7 @@ export interface RoomState {
   leaderTakeoverAtMs: number | null;
   /** Former leaders who may take the lead back within their five minutes. */
   reclaims: readonly LeaderClaim[];
-  /** The last act of the leader, which restarts the sixty seconds. */
+  /** The last act of the leader, or the end of a round when that came later: an idle leader's countdown starts here. */
   leaderActAtMs: number;
   /** Between the rounds: when the next one starts by itself; null otherwise. */
   nextRoundAtMs: number | null;

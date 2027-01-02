@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { ROOM } from "./room-rules";
-import { createRoom, decide, viewFor, type RoomState } from "./room";
+import { createRoom, decide, nextWakeMs, viewFor, type RoomEvent, type RoomState } from "./room";
+import { computerDueAtMs } from "./room-computers";
+import { passLeaderAt } from "./room-leader";
 import { HILL, T0, act, depsAt, helloEvent, idOf, keyOf, roomWith } from "./test-support/room-fixtures";
 
 const host = idOf(1);
@@ -193,6 +195,96 @@ describe("who leads", () => {
     const back = act(changed.state, helloEvent(keyOf(1), "Ala"), T0 + 33_000).state;
     expect(back.hostId).toBe(host);
     expect(back.code).toBe("GHJKMN");
+  });
+});
+
+/** When the hill of `unjumped` ends: long after its last round began. */
+const ENDED = T0 + 20 * 60_000;
+
+const apply = (state: RoomState, event: RoomEvent, nowMs: number): RoomState => act(state, event, nowMs).state;
+
+/** The break after the first of two hills, with no jump of any player; the leader has done nothing since. */
+function unjumped(names = ["Ala", "Ola", "Ewa"], level: 2 | null = null): RoomState {
+  let state = apply(
+    invited(names),
+    { type: "settings", player: host, hillIds: [HILL, "own-16"], doubleCup: false },
+    T0,
+  );
+  state = apply(state, { type: "computers", player: host, level }, T0);
+  state = started(state, host, T0);
+  state = apply(state, { type: "tick" }, T0 + 9 * 60_000);
+  state = apply(state, { type: "tick" }, T0 + 10 * 60_000);
+  expect([state.phase, state.round]).toEqual(["round", 2]);
+  for (let due = computerDueAtMs(state); due !== null; due = computerDueAtMs(state)) {
+    state = apply(state, { type: "tick" }, due);
+  }
+  state = apply(state, { type: "tick" }, ENDED);
+  expect([state.phase, state.round, state.nextRoundAtMs]).toEqual(["between", 2, null]);
+  return state;
+}
+
+describe("an idle leader after a hill nobody jumped", () => {
+  const due = ENDED + ROOM.LEADER_IDLE_BREAK_MS;
+
+  it("passes the lead after 5 minutes to the player there longest, ready or not, for good", () => {
+    const state = unjumped();
+    expect(apply(state, { type: "tick" }, due - 1).hostId).toBe(host);
+    const passed = apply(state, { type: "tick" }, due);
+    expect(passed.hostId).toBe(second);
+    expect([passed.phase, passed.nextRoundAtMs, passed.reclaims]).toEqual(["between", null, []]);
+  });
+
+  it("leaves out a player who is not connected", () => {
+    const state = apply(unjumped(), { type: "disconnect", player: second }, ENDED + 1000);
+    expect(apply(state, { type: "tick" }, due).hostId).toBe(third);
+  });
+
+  it("passes nothing with nobody else connected", () => {
+    let state = unjumped(["Ala", "Ola"]);
+    state = apply(state, { type: "disconnect", player: second }, ENDED + 1000);
+    expect(passLeaderAt(state)).toBeNull();
+    expect(apply(state, { type: "tick" }, due).hostId).toBe(host);
+  });
+
+  it("starts the 5 minutes again at any act of the leader", () => {
+    const state = apply(unjumped(), { type: "access", player: host, access: "open" }, ENDED + 4 * 60_000);
+    expect(apply(state, { type: "tick" }, due).hostId).toBe(host);
+    expect(apply(state, { type: "tick" }, due + 4 * 60_000).hostId).toBe(second);
+  });
+
+  it("counts a hill on which only computer jumpers jumped as one nobody jumped", () => {
+    const state = unjumped(["Ala", "Ola"], 2);
+    expect(state.computers.some((one) => one.jumps[1] !== null)).toBe(true);
+    expect(apply(state, { type: "tick" }, due).hostId).toBe(second);
+  });
+
+  it("never passes the lead while the next round counts down", () => {
+    const counting = between(["Ala", "Ola"]);
+    expect(counting.nextRoundAtMs).not.toBeNull();
+    expect(passLeaderAt(counting)).toBeNull();
+  });
+
+  it("wakes the room when the pass is due", () => {
+    expect(nextWakeMs(unjumped())).toBe(due);
+  });
+
+  it("does not count as activity, so a room left by everybody still ends", () => {
+    const state = unjumped();
+    const passed = apply(state, { type: "tick" }, due);
+    expect(passed.lastActivityMs).toBe(state.lastActivityMs);
+    const ends = state.lastActivityMs + ROOM.IDLE_ROOM_MS;
+    let idle = passed;
+    for (let wake = nextWakeMs(idle); wake !== null && wake < ends; wake = nextWakeMs(idle)) {
+      idle = apply(idle, { type: "tick" }, wake);
+    }
+    expect(nextWakeMs(idle)).toBe(ends);
+    expect(apply(idle, { type: "tick" }, ends).ended).toBe(true);
+  });
+
+  it("keeps the 30 seconds of a lost leader", () => {
+    const state = apply(unjumped(), { type: "disconnect", player: host }, ENDED + 1000);
+    const passed = apply(state, { type: "tick" }, ENDED + 1000 + ROOM.LEADER_TAKEOVER_MS);
+    expect(passed.hostId).toBe(second);
   });
 });
 

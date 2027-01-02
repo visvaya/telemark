@@ -45,6 +45,7 @@ function endRound(state: RoomState, nowMs: number): RoomState {
     roundStartedAtMs: null,
     roundSeed: null,
     lossCheckAtMs: null,
+    leaderActAtMs: nowMs,
     players,
   };
   return isLastRoundOfHill(state.round) ? withPlacesGiven(ended) : ended;
