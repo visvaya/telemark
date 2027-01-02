@@ -4,7 +4,7 @@ import { ROOMS_TEXT, UI_TEXT } from "../../text/ui-text";
 import { Check } from "../setup-controls";
 import { FoldSection, type FoldView } from "../setup-parts";
 import { competitionsOf, nextHillTitleOf, seriesHillTitleOf } from "./room-model";
-import type { RoomResults } from "./room-results";
+import type { RoomResults, WaitingRow } from "./room-results";
 import { cupRows, winnersOf } from "./room-results";
 import { RoomTable } from "./room-table";
 import type { RoomFold } from "./rooms-memory";
@@ -16,26 +16,27 @@ interface StageProps {
   onOpenPlayer: (id: string) => void;
 }
 
-/** One player who is not in a shown table row, with their state at the right. */
-function WaitingRowLine({
-  row,
-  onOpenPlayer,
-}: {
-  row: { readonly id: string; readonly name: string; readonly text: string };
-  onOpenPlayer: (id: string) => void;
-}) {
+/** One jumper who is not in a shown table row, with their state at the right. */
+function WaitingRowLine({ row, onOpenPlayer }: { row: WaitingRow; onOpenPlayer: (id: string) => void }) {
+  const name = (
+    <span>
+      <NameWords text={row.name} />
+    </span>
+  );
   return (
     <li className="rooms-jumping-row">
-      <button
-        type="button"
-        className="rooms-table-name rooms-table-open"
-        data-room-player={row.id}
-        onClick={() => onOpenPlayer(row.id)}
-      >
-        <span>
-          <NameWords text={row.name} />
-        </span>
-      </button>
+      {row.computer ? (
+        <span className="rooms-table-name">{name}</span>
+      ) : (
+        <button
+          type="button"
+          className="rooms-table-name rooms-table-open"
+          data-room-player={row.id}
+          onClick={() => onOpenPlayer(row.id)}
+        >
+          {name}
+        </button>
+      )}
       <span className="rooms-jumping-state">{row.text}</span>
     </li>
   );
@@ -164,7 +165,9 @@ export function FinishedStage({ view, results, folds, onOpenPlayer }: FoldedStag
       <p className="note">{note}</p>
       <div className="rooms-own rooms-winner-block">
         {winners.length > 0 && <p className="rooms-winner-label">{ROOMS_TEXT.result.wins}</p>}
-        <h2 className="rooms-winner">{winners.length === 0 ? ROOMS_TEXT.result.noWinner : winnerNames}</h2>
+        <h2 className={winners.length > 1 ? "rooms-winner rooms-winner-shared" : "rooms-winner"}>
+          {winners.length === 0 ? ROOMS_TEXT.result.noWinner : winnerNames}
+        </h2>
       </div>
       {total > 1 ? (
         <>

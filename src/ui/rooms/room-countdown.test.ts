@@ -29,16 +29,23 @@ describe("the countdown of a room", () => {
   });
 });
 
+const people = (count: number) => Array.from({ length: count }, () => ({ computer: false }));
+
 describe("the bar while waiting", () => {
   it("names those still jumping beside the time left", () => {
-    expect(waitingBar(2, "14 s")).toBe("2 graczy, 14 s");
-    expect(waitingBar(1, "14 s")).toBe("1 gracza, 14 s");
+    expect(waitingBar(people(2), "14 s")).toBe("2 graczy, 14 s");
+    expect(waitingBar(people(1), "14 s")).toBe("1 gracza, 14 s");
+  });
+
+  it("counts jumpers and not players while a computer is among them", () => {
+    expect(waitingBar([{ computer: false }, { computer: true }], "14 s")).toBe("2 skoczków, 14 s");
+    expect(waitingBar([{ computer: true }], null)).toBe("1 skoczka");
   });
 
   it("shows only the time left when nobody is waited for and never counts zero players", () => {
-    expect(waitingBar(0, "14 s")).toBe("14 s");
-    expect(waitingBar(0, "za chwilę")).toBe("za chwilę");
-    expect(waitingBar(0, null)).toBe("");
-    expect(waitingBar(0, "14 s")).not.toContain("0");
+    expect(waitingBar([], "14 s")).toBe("14 s");
+    expect(waitingBar([], "za chwilę")).toBe("za chwilę");
+    expect(waitingBar([], null)).toBe("");
+    expect(waitingBar([], "14 s")).not.toContain("0");
   });
 });

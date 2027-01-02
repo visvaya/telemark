@@ -1,8 +1,8 @@
 # Multiplayer rooms
 
 Rooms let up to sixteen players jump together, two rounds on a hill: on one hill, or on several one after another
-with a cup classification. This document describes the rules, the server that
-keeps them, the list of open and closed rooms, the messages between the game and the server, and what is stored and
+with a cup classification. Computer jumpers can take the places nobody took. This document describes the rules,
+the server that keeps them, the list of open and closed rooms, the messages between the game and the server, and what is stored and
 for how long. The pure rules live in `src/multiplayer/`, the server in `src/server/`.
 
 ## Rules
@@ -45,13 +45,13 @@ The numbers are in `src/multiplayer/room-rules.ts`.
     The former leader gets the lead back only when they return within 5 minutes of the loss; later it stays where it
     is. When the stand-in is lost as well, the same rule finds the next one.
   - The leader is there but does nothing. Between the rounds, also between two hills, the next round starts by itself
-    after 60 s (the view says when). The next hill is an exception: after a hill on which nobody in the room made a
-    jump, the break waits for the leader's start, no time is shown and the room ends by its idle limit as in the
+    after 60 s (the view says when). The next hill is an exception: after a hill on which no player in the room made a
+    jump, whatever the computer jumpers did, the break waits for the leader's start, no time is shown and the room ends by its idle limit as in the
     lobby; the lead does not pass for idleness in a break. In the lobby and after the end: when at least one other
     player is connected and all the others have been ready for 60 s, the lead passes for good to the next one. `ready`
-    therefore also works after the end. Any act of the leader starts the 60 s again. While the leader ticks hills,
-    which are sent only once chosen, the game sends the room's current choice again, at most once in 20 s, and that
-    counts as an act.
+    therefore also works after the end. Any act of the leader starts the 60 s again. When the leader opens the choice
+    of hills and while they tick hills, which are sent only once chosen, the game sends the room's current choice
+    again, at most once in 20 s, and that counts as an act.
   - Nobody is connected: the lead stays; whoever returns first leads when the leader's 30 s are over. When the last
     player leaves by themselves, the room ends at once.
   - A new leader takes over everything, bans and the code included, and their own silence is lifted. A stand-in who
@@ -70,6 +70,22 @@ The numbers are in `src/multiplayer/room-rules.ts`.
   of that share a place, at the end too. After a hill that is not the last, the room is between rounds: the next start
   opens the next hill, on which everybody in the room takes part from its first round. After the last hill the series
   is finished, and `rematch` starts over with empty results.
+- The leader may put computer jumpers in the free places, in the lobby: at one of the levels of the individual
+  competition or at random ones. A new room has none, and a `rematch` keeps the setting. As a hill opens, each free
+  place goes to a computer jumper of the game's list who is not in the field yet, so people and computer jumpers are
+  never more than the places. Their talents stay for the series; their form is drawn anew for each hill. They stand
+  in the tables and in the cup classification with the players and can win. A computer jumper never leads, is never
+  ready or connected, cannot be removed, banned, silenced or reported, writes no chat, keeps no room alive (the last
+  player leaving ends it) and does not count in the list of rooms.
+- The server computes a computer jumper's jump as the individual competition does, with its default landing and the
+  room's points rule, from a seed it draws for that jump alone and neither stores nor sends. While a player holds the
+  round up, the first jumps 10 seconds after the start and the next ones every 2 seconds; once no player does, the
+  rest follow at once. One call of the room computes at most one jump, as a jump costs processor time. The round ends
+  when players and computer jumpers are done. The 90-second deadline also ends it for computer jumpers who have not
+  jumped, which the times above are far from reaching.
+- Somebody who comes in during the series takes the place of the computer jumper who is last in the cup, then on the
+  running hill; that one leaves the tables, and places already given do not change. After the end nobody gives way.
+  The place of a player who leaves stays free until the next hill opens.
 - The server computes every jump from the player's input with the same code as the daily challenge (`src/sim`), in
   the room's hill and the round's seed. It accepts no distance, points or result from a client. A hill the server
   cannot compute is refused as `badHill`. A jump is refused when it is sent sooner than its number of frames allows,
@@ -144,6 +160,7 @@ The numbers are in `src/multiplayer/room-rules.ts`.
 | `src/multiplayer/room-chat.ts` | cleaning chat text, the shared forbidden-word filter and addresses, chat decisions |
 | `src/multiplayer/room-notices.ts` | the system events of a change: who came, left, was removed, was banned or leads |
 | `src/multiplayer/room-round.ts` | who takes part in a round, and its start and end |
+| `src/multiplayer/room-computers.ts` | the computer jumpers of a room: who takes the free places, who gives way and when each jumps |
 | `src/multiplayer/room-schedule.ts` | the hills a room jumps and how its rounds divide among them |
 | `src/multiplayer/room-standings.ts` | places on a finished hill and the cup classification |
 | `src/multiplayer/room-observe.ts` | what others may see of a room: who leads, and the view of each player |
@@ -204,7 +221,7 @@ Limit bindings of the host apply to a network: an IPv4 address, or an IPv6 `/64`
 - Making a room: 2 a minute.
 - Joining one: 30 a minute, including a refused attempt and a code that names no room. A network that tries codes all day long makes 43,200 attempts; against 100 rooms living all day, with 244,140,625 codes, the chance to hit one is `43200 * 100 / 244140625`, about 1.8% (1 in 57). Rooms end after 30 minutes without activity, so keeping 100 of them alive all day takes many creations, which have their own limit.
 - Asking for the list: 30 a minute.
-- Changing the lobby from one connection: 30 changes in a minute, counting `ready`, `settings`, `start`, `rematch`, `access`, `newCode`, `remove`, `ban`, `unban`, `chatOn`, `silence`, `unsilence`, `handOver` and `places`; the next change closes the connection with `renew`.
+- Changing the lobby from one connection: 30 changes in a minute, counting `ready`, `settings`, `start`, `rematch`, `access`, `newCode`, `remove`, `ban`, `unban`, `chatOn`, `silence`, `unsilence`, `handOver`, `places` and `computers`; the next change closes the connection with `renew`.
 - Chat from one player: `ROOM.CHAT_RATE_LIMIT` (5) lines in `ROOM.CHAT_RATE_WINDOW_MS` (10 s); the next is refused as
   `chatTooFast` without closing the connection. It is kept in the room object's memory only, so a restart forgets
   it; the connection's own 20 messages in 10 s limit still bounds what one connection can send meanwhile. A chat
@@ -228,6 +245,11 @@ Limit bindings of the host apply to a network: an IPv4 address, or an IPv6 `/64`
   day, it writes 1,652 and 2,966 room rows and takes 2,112 and 3,312 granted rows; the day's total grows by 1,745 and
   3,089, unused granted rows given back. So 18 and 10 such series fit the 32,000 rows of a day, and 4 and 3 the 10,000
   of one network.
+- A computer jump is a turn of its own on the room's alarm, so it costs rows. A series of two players and 14 computer
+  jumpers on 1, 5 and 23 hills writes 88, 410 and 1,853 room rows and takes 312, 612 and 2,112 granted rows; on all 23
+  hills that is more than a series of 16 players, and 4 such series fit the 10,000 rows of one network. A round at its
+  worst with 8 players wrote 29 rows, and 41 with 8 computer jumpers beside them. Tests run these series and rounds,
+  and hold a round under `ROOM.ROUND_WORST_ROWS`.
 - The most they may write is what was granted, and after midnight the rounds that are still played on the grants of the day before. A deletion keeps back `ROOM.DELETE_ROWS` (4) rows: one to store the ended room, two to delete the room and one for the list's `gone` settlement (which also retires its code and removes its listed row in the one meta row). A settlement or deletion that fails leaves the room's alarm and is tried again like a deletion that failed; only after the `gone` settlement does the room delete itself, and rows returned to the day are counted from the state read at the deletion. The ended row, the `gone` meta row and the storage deletion are paid from this reserve and not added to the meter's spent rows; an alarm that cannot be counted waits six hours.
 - What stays possible: a few networks together can spend the day's 32,000 room rows on rooms of their own, so no new room or connection is granted until the next UTC day, but the rest of the host's limit stays for the daily challenge, and the two together stay under it. The number of requests a day is a limit of the whole account that these rules do not protect.
 
@@ -256,6 +278,7 @@ A connection sends JSON text. The first message must be `hello` within 10 second
 | `unsilence` | `id` | the leader lifts the silence |
 | `handOver` | `id` | the leader gives the lead to this connected player |
 | `places` | `places` | the leader changes the room's places in the lobby, from 2 to 16 and not below the players in it |
+| `computers` | `level` | the leader puts computer jumpers of this level in the free places (0 to 4, or 5 for random), or none (`null`), in the lobby |
 
 The server answers with JSON text:
 
@@ -273,7 +296,10 @@ and the next automatic round starts, the banned names for the leader, the runnin
 time, and for each player the short id, name, number among players of the same name, host, ready, connected and
 silenced flags, the first round they take part in, phase, the scores, total points and place of that hill, the cup
 points (`cupPoints`), the cup place (`cupPlace`, null until the player has a place on a finished hill), the cup points
-of the last finished hill (`lastCupPoints`) and whether this row is the asker's own. The jumps of earlier hills are
+of the last finished hill (`lastCupPoints`) and whether this row is the asker's own. It also carries the level of
+the computer jumpers (`computerLevel`) and for each computer jumper of the series (`computers`, empty in the lobby)
+the number of the person in `ROOM_RIVALS`, from which the game takes name and flag, and the same scores, total
+points, place and cup values as a player's. The jumps of earlier hills are
 not sent. A `jump` or `phase` message of a round on an earlier hill is refused as `wrongRound`; a repeated `jump`
 whose answer was lost is accepted again without a change while its hill is the current one. The room also refuses `tooOften` after five `access` and `newCode` messages in ten minutes, and `notFound` to a
 newcomer's `hello` on a list-id connection once the room is no longer open, or on a connection by an older code. A chat line is refused with `badText`
@@ -287,7 +313,7 @@ as lost. In a round lost connections are looked for at most once in `ROOM.LOSS_C
 pings do; the round's deadline, a `hello` deadline and a held player's time still ring on time, and a silent loss
 never holds a round longer than 40 seconds after the last ping. The alarm wakes at the room's next time from
 `nextWakeMs`, at the earliest hello deadline, at the next loss check, at the leader's takeover or pass, at the
-automatic next round and at the end of a lost player's 15 seconds. There is no renewal alarm; it is moved only when
+automatic next round, at the next computer jumper's jump and at the end of a lost player's 15 seconds. There is no renewal alarm; it is moved only when
 it has to ring earlier, and when it rings too early it sets itself for the next time. A round the alarm would start
 passes the same checks as `start` (`coversRound`, and the day of the grant); when they do not pass no round starts,
 the leader's connection is closed with `renew` as for `start`, and the next round starts by itself again 60 seconds
@@ -295,9 +321,10 @@ after somebody leads.
 
 When little is left, under `ROOM.LOW_ROWS` or because the grant is of an earlier day, and no round is played, the
 connection whose message was just handled is closed with 4010 (`renew`) after the message was handled and
-answered; it joins again and tops the room up. A round starts only when what is left covers a whole round at its
-worst (`ROOM.ROUND_WORST_ROWS` plus `ROOM.DELETE_ROWS`); otherwise the leader gets 4010 first and the round does not
-start. A grant of an earlier day covers only finishing the round being played and the deletion; outside a round
+answered; it joins again and tops the room up. When an alarm ends a round of a room with computer jumpers, one
+player's connection is renewed in the same way, since no message ended it. A round starts only when what is left
+covers a whole round at its worst (`ROOM.ROUND_WORST_ROWS` plus `ROOM.DELETE_ROWS`); otherwise the leader gets 4010
+first and the round does not start. A grant of an earlier day covers only finishing the round being played and the deletion; outside a round
 only the end of a connection and a `leave` are written from it, a join tops up first, and an alarm that rings may end what is due. When what is
 left would not cover the next write and the deletion, the hard stop ends the room: players get the usual end and
 the data go. Players who play fairly never meet it; a test of an 16-player contest and rematch shows so. A deletion
@@ -354,14 +381,15 @@ most once a minute, and a write fails when the stored row differs from the one t
 row, every `setAlarm` and the deletion go through `src/server/room-storage.ts` and add to the meter; a test keeps
 all other calls out of the room object. The row holds the random id, code, access, name, places, whether chat is on
 and the silenced player hashes (at most `ROOM.MAX_SILENCED`, 256, oldest forgotten), and creation time,
-phase, chosen hills and whether the series is doubled, leader, when the leader's loss or takeover counts from, the former leaders' five-minute claims, the
+phase, chosen hills and whether the series is doubled, the level of the computer jumpers, leader, when the leader's loss or takeover counts from, the former leaders' five-minute claims, the
 last leader act and the next automatic round, the round and seed, the last activity time, the next alarm and loss
 check, failed deletion attempts, the last listed revision, the revision and time last reported, the owner while
 the maker is still a player, the times of the latest `access` and `newCode` messages in their window, a random
 network key, and for each player: the SHA-256 hash of the player's key as their id, a short id made by the room, name, connection and ready
 state (and when they became ready), join time, birth in the room for their network, the first round they take part
 in, the keyed hash of the network they came from, the place on each finished hill (null where they made no jump),
-and the input and result of each jump on the hill being jumped, none of an earlier hill. The input is kept so that the
+and the input and result of each jump on the hill being jumped, none of an earlier hill. For each computer jumper it
+holds the number of the person, the talents and form, the results on that hill and the places on finished hills. The input is kept so that the
 same jump sent again gives the same answer and so that the room can check a repeated jump; it is never sent in a
 view. The banned entries keep the short id, name, player hash, keyed network hash (or null) and time; the seen hashes
 keep the keys that were in the room so a network ban does not shut them out, both bounded.

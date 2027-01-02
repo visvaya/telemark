@@ -13,6 +13,7 @@ export const rooms: RoomsMessages = {
     fewer: "Moins de places",
     more: "Plus de places",
   },
+  computers: { label: "Adversaires virtuels", off: "aucun" },
   state: {
     waiting: "En attente",
     jumping: "En saut",
@@ -197,6 +198,7 @@ export const rooms: RoomsMessages = {
     barName: "On attend",
     barEnd: "Manche terminée",
     players: (count) => `${count} ${plural(count, { one: "joueur", many: "de joueurs", other: "joueurs" })}`,
+    jumpers: (count) => `${count} ${plural(count, { one: "sauteur", many: "de sauteurs", other: "sauteurs" })}`,
     lateNext: "Manche suivante",
     lateRematch: "Après la revanche",
   },
@@ -219,6 +221,7 @@ export const rooms: RoomsMessages = {
     results: "Résultats du tremplin",
     nextHill: "Tremplin suivant",
     nextByItself: "Le tremplin suivant commence tout seul.",
+    nextByLeader: "Le meneur peut lancer le tremplin suivant.",
     fromNextHill: "Tu sautes à partir du tremplin suivant.",
     endNote: (count) => `Classement final après ${count} concours`,
   },

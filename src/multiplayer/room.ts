@@ -2,7 +2,9 @@ import type { JumpCheck } from "../challenge/jump-check";
 import { isTooFast } from "../challenge/jump-time";
 import { isNameAllowed } from "../challenge/name-check";
 import { isHillId } from "../game/competition";
+import type { CpuLevelSetting } from "../game/competition-common";
 import { cleanTeamName } from "../game/team-competition";
+import type { CpuJumperRecord } from "../sim/cpu-pilot";
 import {
   FLIGHT_PHASES,
   type ChatContent,
@@ -10,6 +12,7 @@ import {
   type RoomNotice,
   type RoomPhase,
   type RoomRefusal,
+  type RoomScoreView,
 } from "./room-protocol";
 import { chatEvent } from "./room-chat";
 import { leaderOf, listedFieldsOf } from "./room-observe";
@@ -34,7 +37,15 @@ import {
   type LeaderClaim,
 } from "./room-leader";
 import {
+  fillField,
+  jumpDueComputer,
+  computerDueAtMs,
+  withoutSurplusComputer,
+  type RoomComputer,
+} from "./room-computers";
+import {
   chatOnEvent,
+  computersEvent,
   connectedPlayer,
   handOverEvent,
   isLobbyEvent,
@@ -49,11 +60,8 @@ import { ROOM, ROOM_ACCESS, isRoomId, readRoomCode, type RoomAccess } from "./ro
 export { listedFieldsOf, viewFor } from "./room-observe";
 
 /** The jump of one player in one round, with the inputs kept out of every view. */
-export interface RoomJump {
+export interface RoomJump extends RoomScoreView {
   inputs: string;
-  distanceM: number;
-  points: number;
-  fell: boolean;
 }
 
 /** One player of a room as it is kept; no view carries its hash. */
@@ -144,6 +152,10 @@ export interface RoomState {
   nextPlayerNumber: number;
   /** In join order. */
   players: readonly RoomPlayer[];
+  /** The level of the computer jumpers who take the free places, or null for none. */
+  computerLevel: CpuLevelSetting | null;
+  /** The computer jumpers of the competition under way or just over; empty in the lobby. */
+  computers: readonly RoomComputer[];
   /** In ban order; the oldest are forgotten when full. */
   bans: readonly RoomBan[];
   /** Hashes of keys that have been in the room, so a network ban does not shut them out. */
@@ -174,10 +186,14 @@ export interface RoomDeps {
   nowMs: number;
   /** The seed of a round started by this event, or a draw to ignore. */
   newSeed: number;
+  /** A fresh draw for what no message carries: the form of computer jumpers and the seed of each of their jumps. */
+  secretSeed: () => number;
   /** The challenge revision this server runs, `CHALLENGE_REVISION`. */
   revision: number;
   /** Checks a jump of the room's hill and seed, as the daily challenge does. */
   checkJump: (hillId: string, seed: number, inputs: string) => JumpCheck;
+  /** Computes the jump of a computer jumper of this record on the hill, from the seed of that jump. */
+  computerJump: (hillId: string, record: CpuJumperRecord, seed: number) => RoomScoreView;
   /** The hills the server can compute jumps on, in the order of the hill list. */
   hillIds: readonly string[];
   /** The number of frames in the encoded input, or null when it cannot be read. */
@@ -222,6 +238,7 @@ export type RoomEvent =
   | { type: "unsilence"; player: string; id: string }
   | { type: "handOver"; player: string; id: string }
   | { type: "places"; player: string; places: number }
+  | { type: "computers"; player: string; level: CpuLevelSetting | null }
   | { type: "disconnect"; player: string; lostAtMs?: number }
   | { type: "tick" };
 
@@ -280,6 +297,8 @@ export function createRoom(code: string, hillId: string, nowMs: number, options:
     lastActivityMs: nowMs,
     nextPlayerNumber: 1,
     players: [],
+    computerLevel: null,
+    computers: [],
     bans: [],
     seen: [],
     meter: { granted: 0, spent: 0, day: 0 },
@@ -440,6 +459,9 @@ function newHello(state: RoomState, info: HelloInfo, nowMs: number): RoomDecisio
     seen: rememberSeen(state, info.id).seen,
   };
   next = reclaimLead(hostForNewcomer(next, place.hostId, info.id, nowMs), info.id, nowMs);
+  const yielded = withoutSurplusComputer(next);
+  // The computer jumper who gave way may have been all the round still waited for.
+  if (yielded !== next) next = finishRoundIfDone(yielded, nowMs);
   return { state: renewActivity(next, nowMs), refused: null };
 }
 
@@ -514,6 +536,7 @@ function removePlayer(state: RoomState, playerId: string, nowMs: number): RoomSt
         roundSeed: null,
         lossCheckAtMs: null,
         players: [],
+        computers: [],
         hostId: null,
         leaderLostAtMs: null,
         leaderTakeoverAtMs: null,
@@ -578,13 +601,17 @@ function settingsEvent(
   return { state: renewActivity({ ...state, hillIds, doubleCup }, deps.nowMs), refused: null };
 }
 
+/** Starts a round; the first of a hill also gives the free places to computer jumpers. */
+const openRound = (state: RoomState, round: number, deps: RoomDeps): RoomState =>
+  fillField(startRound(state, round, deps.nowMs, deps.newSeed), deps.secretSeed);
+
 function startEvent(state: RoomState, event: Extract<RoomEvent, { type: "start" }>, deps: RoomDeps): RoomDecision {
   if (connectedPlayer(state, event.player) === null) return refuse(state, "notInRoom");
   if (state.hostId !== event.player) return refuse(state, "notHost");
   if (state.phase !== "lobby" && state.phase !== "between") return refuse(state, "wrongPhase");
   const round = state.phase === "lobby" ? 1 : state.round + 1;
   if (round > roundsInAll(state)) return refuse(state, "wrongPhase");
-  const started = startRound(state, round, deps.nowMs, deps.newSeed);
+  const started = openRound(state, round, deps);
   return { state: renewActivity(started, deps.nowMs), refused: null };
 }
 
@@ -610,6 +637,7 @@ function rematchEvent(state: RoomState, event: Extract<RoomEvent, { type: "remat
       jumps: noJumps(),
       hillPlaces: [],
     })),
+    computers: [],
   };
   return { state: renewActivity(next, nowMs), refused: null };
 }
@@ -719,11 +747,14 @@ function disconnectEvent(
 function tickEvent(state: RoomState, deps: RoomDeps): RoomDecision {
   const nowMs = deps.nowMs;
   let next = state;
-  if (next.phase === "round") next = finishRoundIfDone(expiredHolds(next, nowMs), nowMs);
+  if (next.phase === "round") {
+    next = finishRoundIfDone(expiredHolds(next, nowMs), nowMs);
+    next = finishRoundIfDone(jumpDueComputer(next, deps), nowMs);
+  }
   if (next.phase === "between" && next.nextRoundAtMs !== null && nowMs >= next.nextRoundAtMs) {
     const leader = leaderOf(next);
     if (leader?.connected === true) {
-      next = renewActivity(startRound(next, next.round + 1, nowMs, deps.newSeed), nowMs);
+      next = renewActivity(openRound(next, next.round + 1, deps), nowMs);
     }
   }
   if (next.phase === "round" && next.lossCheckAtMs !== null && nowMs >= next.lossCheckAtMs) {
@@ -747,17 +778,11 @@ export function decide(state: RoomState, event: RoomEvent, deps: RoomDeps): Room
   const nowMs = deps.nowMs;
   const resolved = normalizeLeadership(state, nowMs);
   const activityMs = Math.max(resolved.lastActivityMs, deps.activityAtMs ?? 0);
-  if (!resolved.ended && nowMs >= activityMs + ROOM.IDLE_ROOM_MS) {
-    const ended = { ...resolved, ended: true };
+  if (resolved.ended || nowMs >= activityMs + ROOM.IDLE_ROOM_MS) {
+    const ended = resolved.ended ? resolved : { ...resolved, ended: true };
+    // An ended room takes nothing but the passing of time and a lost connection.
     const decision =
       event.type === "tick" || event.type === "disconnect" ? { state: ended, refused: null } : refuse(ended, "ended");
-    return finalize(state, decision, event, deps);
-  }
-  if (resolved.ended) {
-    const decision =
-      event.type === "tick" || event.type === "disconnect"
-        ? { state: resolved, refused: null }
-        : refuse(resolved, "ended");
     return finalize(state, decision, event, deps);
   }
   let decision: RoomDecision;
@@ -819,6 +844,9 @@ export function decide(state: RoomState, event: RoomEvent, deps: RoomDeps): Room
     case "places":
       decision = placesEvent(resolved, event, nowMs);
       break;
+    case "computers":
+      decision = computersEvent(resolved, event, nowMs);
+      break;
     case "disconnect":
       decision = disconnectEvent(resolved, event, nowMs);
       break;
@@ -861,6 +889,8 @@ export function nextWakeMs(state: RoomState, activityAtMs?: number | null): numb
   const deadline = roundDeadlineMs(state);
   if (deadline !== null) wake = Math.min(wake, deadline);
   if (state.lossCheckAtMs !== null) wake = Math.min(wake, state.lossCheckAtMs);
+  const computerAtMs = computerDueAtMs(state);
+  if (computerAtMs !== null) wake = Math.min(wake, computerAtMs);
   for (const player of state.players) {
     if (player.holdUntilMs !== null && isParticipant(player, state.round) && jumpAt(player, state.round) === null) {
       wake = Math.min(wake, player.holdUntilMs);

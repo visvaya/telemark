@@ -27,7 +27,9 @@ describe("the rules of a room", () => {
     expect(ROOM.MAX_CLOSING_SOCKETS).toBe(64);
     expect(ROOM.MAX_ROWS_PER_DAY).toBe(32_000);
     expect(ROOM.MAX_NETWORK_ROWS_PER_DAY).toBe(10_000);
-    expect(ROOM.PROTOCOL).toBe(2);
+    expect(ROOM.PROTOCOL).toBe(3);
+    expect(ROOM.COMPUTER_FIRST_MS).toBe(10_000);
+    expect(ROOM.COMPUTER_GAP_MS).toBe(2000);
   });
 
   it("has an alphabet of capital letters and digits without the confusable ones", () => {

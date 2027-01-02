@@ -7,6 +7,7 @@ import {
   type ChatMessage,
   type ChatOnMessage,
   type ClientMessage,
+  type ComputersMessage,
   type HandOverMessage,
   type HelloMessage,
   type JumpMessage,
@@ -250,7 +251,8 @@ type JoinedMessage =
   | SilenceMessage
   | UnsilenceMessage
   | HandOverMessage
-  | PlacesMessage;
+  | PlacesMessage
+  | ComputersMessage;
 
 /** What arrived on a connection after its JSON was read, with a hello's key hashed once that is done. */
 export type Arrival =
@@ -334,6 +336,8 @@ function roomEventOf(message: JoinedMessage, player: string, from: PlayerPhase, 
       return { type: "handOver", player, id: message.id };
     case "places":
       return { type: "places", player, places: message.places };
+    case "computers":
+      return { type: "computers", player, level: message.level };
     default:
       throw new Error("unknown message type");
   }

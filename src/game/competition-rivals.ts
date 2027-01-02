@@ -46,6 +46,12 @@ export const TEAM_RIVALS: readonly Rival[] = [
   ...countryTeam(austrian, ["Jakob Pirchegger", "Simon Alpbacher", "Tobias Wiesenegger"]),
 ];
 
+/**
+ * Every different computer jumper of the two competitions, whom a room takes for its free places: those of the
+ * individual one first, then the team mates. A room names one by the number here.
+ */
+export const ROOM_RIVALS: readonly Rival[] = [...RIVALS, ...TEAM_RIVALS.filter((one) => !RIVALS.includes(one))];
+
 /** The colours of "Gracz 2" to "Gracz 8"; "Gracz 1" wears the outfit of the game's settings. */
 export const PLAYER_OUTFITS: readonly Outfit[] = [
   { pants: 9, sleeves: 9, gloves: 0, helmet: 9, skis: 4 },

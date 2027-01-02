@@ -98,9 +98,9 @@ describe("the leader's choice of hills", () => {
     expect(parseClientMessage({ ...message, hillIds: [FIRST, 3] })).toBeNull();
   });
 
-  it("is spoken in protocol 2, so an older game is told to update", () => {
-    expect(ROOM.PROTOCOL).toBe(2);
-    const old = act(roomWith(["Ala"]), helloEvent(keyOf(2), "Ola", 1, 1));
+  it("is spoken in protocol 3, so an older game is told to update", () => {
+    expect(ROOM.PROTOCOL).toBe(3);
+    const old = act(roomWith(["Ala"]), helloEvent(keyOf(2), "Ola", 1, 2));
     expect(old.refused).toBe("otherRevision");
   });
 });

@@ -59,6 +59,7 @@ import {
   onCloseTurn,
   onMessageTurn,
   reconcileTurn,
+  standInAfterRound,
   turnConnection,
   withClose,
   type Turn,
@@ -572,6 +573,7 @@ export class MultiplayerRoom extends DurableObject {
       const step = this.#applyAlarm(turn, reconciled, oldOutsideRound, nowMs, tasks);
       if (step.done !== null) return step.done;
       turn = step.turn;
+      handledWs = standInAfterRound(turn);
     }
     if (turn.state.ended) return { kind: "ended", turn, stored: turn.stored, nowMs };
     const isChat = op.kind === "message" && op.arrival.kind === "message" && op.arrival.message.type === "chat";

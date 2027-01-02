@@ -257,8 +257,10 @@ test("a refused start or hill change is said on the room screen", async ({ page,
   world.startRefusal = "tooOften";
   await press(button(page, new RegExp(`^${pl.rooms.room.start}`)), traits);
   await expect(page.getByText(pl.rooms.settings.tooOften)).toBeVisible();
-  world.settingsRefusal = "failed";
   await press(button(page, new RegExp(`^${pl.rooms.room.hill}`)), traits);
+  // Opening the choice is told to the room at once; the refusal is for the choice made after that.
+  await expect.poll(() => world.messages.filter(({ message }) => message["type"] === "settings").length).toBe(1);
+  world.settingsRefusal = "failed";
   await press(button(page, new RegExp(`^${pl.rooms.series.choose}`)), traits);
   await expect(page.getByText(pl.rooms.settings.failed)).toBeVisible();
   await expect(heading(page, pl.rooms.room.settings, 2)).toHaveCount(0);

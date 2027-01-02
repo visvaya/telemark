@@ -13,6 +13,7 @@ export const rooms: RoomsMessages = {
     fewer: "Fewer places",
     more: "More places",
   },
+  computers: { label: "Computer rivals", off: "none" },
   state: {
     waiting: "Waiting",
     jumping: "Jumping",
@@ -194,6 +195,7 @@ export const rooms: RoomsMessages = {
     barName: "Waiting for",
     barEnd: "Round over",
     players: (count) => `${count} ${plural(count, { one: "player", other: "players" })}`,
+    jumpers: (count) => `${count} ${plural(count, { one: "jumper", other: "jumpers" })}`,
     lateNext: "Next round",
     lateRematch: "After a rematch",
   },
@@ -216,6 +218,7 @@ export const rooms: RoomsMessages = {
     results: "Hill results",
     nextHill: "Next hill",
     nextByItself: "The next hill starts by itself.",
+    nextByLeader: "The leader can start the next hill.",
     fromNextHill: "You jump from the next hill.",
     endNote: (count) => `Final standings after ${count} events`,
   },

@@ -13,6 +13,7 @@ export const rooms: RoomsMessages = {
     fewer: "Weniger Plätze",
     more: "Mehr Plätze",
   },
+  computers: { label: "Computergegner", off: "keine" },
   state: {
     waiting: "Wartet",
     jumping: "Springen",
@@ -196,6 +197,7 @@ export const rooms: RoomsMessages = {
     barName: "Warten auf",
     barEnd: "Durchgang vorbei",
     players: (count) => `${count} ${plural(count, { one: "Spieler", other: "Spieler" })}`,
+    jumpers: (count) => `${count} ${plural(count, { one: "Springer", other: "Springer" })}`,
     lateNext: "Nächster Durchgang",
     lateRematch: "Nach der Revanche",
   },
@@ -218,6 +220,7 @@ export const rooms: RoomsMessages = {
     results: "Ergebnisse der Schanze",
     nextHill: "Nächste Schanze",
     nextByItself: "Die nächste Schanze beginnt von selbst.",
+    nextByLeader: "Der Leiter kann die nächste Schanze starten.",
     fromNextHill: "Du springst ab der nächsten Schanze.",
     endNote: (count) => `Gesamtwertung nach ${count} Springen`,
   },

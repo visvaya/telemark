@@ -13,6 +13,7 @@ export const rooms: RoomsMessages = {
     fewer: "Manj mest",
     more: "Več mest",
   },
+  computers: { label: "Računalniški tekmeci", off: "brez" },
   state: {
     waiting: "Čaka",
     jumping: "Skakajo",
@@ -195,6 +196,8 @@ export const rooms: RoomsMessages = {
     barEnd: "Konec serije",
     players: (count) =>
       `${count} ${plural(count, { one: "igralca", two: "igralca", few: "igralce", other: "igralcev" })}`,
+    jumpers: (count) =>
+      `${count} ${plural(count, { one: "skakalca", two: "skakalca", few: "skakalce", other: "skakalcev" })}`,
     lateNext: "Naslednja serija",
     lateRematch: "Po ponovitvi",
   },
@@ -217,6 +220,7 @@ export const rooms: RoomsMessages = {
     results: "Izidi skakalnice",
     nextHill: "Naslednja skakalnica",
     nextByItself: "Naslednja skakalnica se začne sama.",
+    nextByLeader: "Naslednjo skakalnico lahko začne vodja.",
     fromNextHill: "Skačeš od naslednje skakalnice.",
     endNote: (count) => `Končni vrstni red po ${count} tekmah`,
   },

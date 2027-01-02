@@ -1,3 +1,5 @@
+import { levelOf } from "../game/competition-common";
+import { ROOM_RIVALS } from "../game/competition-rivals";
 import { ROOM_PHASES } from "./room-protocol";
 import { ROOM } from "./room-rules";
 import type { RoomState } from "./room";
@@ -6,13 +8,26 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 const isText = (v: unknown): v is string => typeof v === "string";
 const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
-function isJump(v: unknown): boolean {
+const isScore = (v: unknown): v is Record<string, unknown> =>
+  isObject(v) && isNumber(v["distanceM"]) && isNumber(v["points"]) && typeof v["fell"] === "boolean";
+
+const isJump = (v: unknown): boolean => isScore(v) && isText(v["inputs"]);
+
+const isPlaces = (v: unknown): boolean => Array.isArray(v) && v.every((place) => place === null || isNumber(place));
+
+const isRecord = (v: unknown): boolean =>
+  isObject(v) && ["form1", "form2", "talent1", "talent2", "level"].every((key) => isNumber(v[key]));
+
+function isComputer(v: unknown): boolean {
+  if (!isObject(v)) return false;
+  const jumps = v["jumps"];
   return (
-    isObject(v) &&
-    isText(v["inputs"]) &&
-    isNumber(v["distanceM"]) &&
-    isNumber(v["points"]) &&
-    typeof v["fell"] === "boolean"
+    isNumber(v["person"]) &&
+    ROOM_RIVALS[v["person"]] !== undefined &&
+    isRecord(v["record"]) &&
+    Array.isArray(jumps) &&
+    jumps.every((jump) => jump === null || isScore(jump)) &&
+    isPlaces(v["hillPlaces"])
   );
 }
 
@@ -33,8 +48,7 @@ function isPlayer(v: unknown): boolean {
     (v["network"] === null || isText(v["network"])) &&
     Array.isArray(jumps) &&
     jumps.every((jump) => jump === null || isJump(jump)) &&
-    Array.isArray(v["hillPlaces"]) &&
-    v["hillPlaces"].every((place) => place === null || isNumber(place))
+    isPlaces(v["hillPlaces"])
   );
 }
 
@@ -72,6 +86,7 @@ const isHeader = (v: Record<string, unknown>): boolean =>
   v["hillIds"].length > 0 &&
   v["hillIds"].every(isText) &&
   typeof v["doubleCup"] === "boolean" &&
+  (v["computerLevel"] === null || levelOf(v["computerLevel"]) !== undefined) &&
   (v["hostId"] === null || isText(v["hostId"]));
 
 const isLeadership = (v: Record<string, unknown>): boolean =>
@@ -90,6 +105,8 @@ const isRound = (v: Record<string, unknown>): boolean =>
   isNumber(v["nextPlayerNumber"]) &&
   Array.isArray(v["players"]) &&
   v["players"].every(isPlayer) &&
+  Array.isArray(v["computers"]) &&
+  v["computers"].every(isComputer) &&
   Array.isArray(v["bans"]) &&
   v["bans"].every(isBan) &&
   Array.isArray(v["seen"]) &&

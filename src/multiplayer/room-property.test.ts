@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { CPU_LEVEL_SETTINGS } from "../game/competition-common";
+import { computerDueAtMs } from "./room-computers";
 import { parseServerMessage } from "./room-protocol";
 import { ROOM } from "./room-rules";
 import { decide, nextWakeMs, viewFor, type RoomEvent, type RoomState } from "./room";
@@ -37,7 +39,7 @@ const CODES = ["GHJKMN", "ACDEFG", "PQRSTU"];
 const TEXTS = ["Hello", "kurwa example.com", "\u200B", "Привет 世界", "\u{1F600}".repeat(80), "k\u200Bu rwa"];
 
 function randomEvent(rand: (below: number) => number): RoomEvent {
-  const kind = rand(25);
+  const kind = rand(27);
   const player = idOf(1 + rand(10));
   const shortId = `p${1 + rand(10)}`;
   switch (kind) {
@@ -92,15 +94,38 @@ function randomEvent(rand: (below: number) => number): RoomEvent {
       return { type: "handOver", player, id: shortId };
     case 19:
       return { type: "places", player, places: 1 + rand(17) };
+    case 20:
+    case 21:
+      return { type: "computers", player, level: rand(4) === 0 ? null : (CPU_LEVEL_SETTINGS[rand(6)] ?? 0) };
     default:
-      return helloEvent(
-        keyOf(1 + rand(10)),
-        NAMES[rand(NAMES.length)] ?? "Ala",
-        rand(10) === 0 ? 2 : 1,
-        ROOM.PROTOCOL,
-        rand(2) === 0 ? "net:a" : "net:b",
-      );
+      return randomHello(rand);
   }
+}
+
+function randomHello(rand: (below: number) => number): RoomEvent {
+  return helloEvent(
+    keyOf(1 + rand(10)),
+    NAMES[rand(NAMES.length)] ?? "Ala",
+    rand(10) === 0 ? 2 : 1,
+    ROOM.PROTOCOL,
+    rand(2) === 0 ? "net:a" : "net:b",
+  );
+}
+
+function checkComputers(state: RoomState): void {
+  // Those who take part and the computer jumpers never exceed the places; after the end somebody may come to watch.
+  const taking = state.players.filter((player) => player.joinsFromRound <= roundsInAll(state)).length;
+  const present = state.phase === "finished" ? taking : state.players.length;
+  expect(state.computers.length === 0 || present + state.computers.length <= state.places).toBe(true);
+  expect(new Set(state.computers.map((one) => one.person)).size).toBe(state.computers.length);
+  if (state.phase === "lobby") expect(state.computers).toEqual([]);
+  for (const computer of state.computers) {
+    expect(computer.jumps).toHaveLength(ROOM.ROUND_COUNT);
+    expect(computer.hillPlaces).toHaveLength(finishedHills(state));
+  }
+  // A room wakes while a computer jump is due.
+  const dueAtMs = computerDueAtMs(state);
+  if (dueAtMs !== null) expect(nextWakeMs(state)).toBeLessThanOrEqual(dueAtMs);
 }
 
 function checkInvariants(state: RoomState): void {
@@ -118,6 +143,7 @@ function checkInvariants(state: RoomState): void {
   expect(new Set(state.hillIds).size).toBe(state.hillIds.length);
   expect(state.round).toBeLessThanOrEqual(roundsInAll(state));
   expect(state.phase === "finished").toBe(state.round === roundsInAll(state) && state.phase !== "round");
+  checkComputers(state);
   for (const player of state.players) {
     expect(player.jumps).toHaveLength(ROOM.ROUND_COUNT);
     expect(player.hillPlaces).toHaveLength(finishedHills(state));
@@ -180,6 +206,11 @@ describe("a room with several hills", () => {
     for (let seed = 1; seed <= 40; seed++) {
       const rand = generator(seed);
       let state = roomWith(["Ala", "Ola", "Ewa"]);
+      // Every other room plays with computer jumpers on its free places, from two to sixteen of them.
+      if (seed % 4 < 2) {
+        state = decide(state, { type: "places", player: idOf(1), places: 3 + rand(14) }, depsAt(T0)).state;
+        state = decide(state, { type: "computers", player: idOf(1), level: 5 }, depsAt(T0)).state;
+      }
       const hillIds = ["own-3", HILL, "own-16"];
       state = decide(
         state,

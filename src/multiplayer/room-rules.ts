@@ -34,6 +34,10 @@ export const ROOM = {
   /** The rounds on each hill. */
   ROUND_COUNT: 2,
   ROUND_MS: 90_000,
+  /** When the first computer jumper of a round jumps, after its start, while a person still holds the round up. */
+  COMPUTER_FIRST_MS: 10_000,
+  /** How long after one computer jumper the next one jumps, while a person still holds the round up. */
+  COMPUTER_GAP_MS: 2000,
   /** The time kept for a whole jump and its sending, before the end of the round. */
   JUMP_ROOM_MS: 28_000,
   IDLE_ROOM_MS: 30 * 60_000,
@@ -130,8 +134,8 @@ export const ROOM = {
   RETURN_MIN_ROWS: 20,
   FRAMES_PER_SECOND: JUMP_FRAMES_PER_SECOND,
   /** The protocol between the game and the room server. */
-  PROTOCOL: 2,
-  SCHEMA_VERSION: 9,
+  PROTOCOL: 3,
+  SCHEMA_VERSION: 10,
   LIST_SCHEMA_VERSION: 1,
 } as const;
 

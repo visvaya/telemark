@@ -59,7 +59,7 @@ export function stageBottom(
 } {
   if (view.phase === "round") {
     const name = results.jumping.length === 0 ? ROOMS_TEXT.wait.barEnd : ROOMS_TEXT.wait.barName;
-    return { name, value: waitingBar(results.jumping.length, countdown) };
+    return { name, value: waitingBar(results.jumping, countdown) };
   }
   if (view.phase === "between") {
     const name = nextHillTitleOf(view) === null ? ROOMS_TEXT.between.next : ROOMS_TEXT.series.nextHill;
@@ -263,6 +263,19 @@ function RoomHills({
   );
 }
 
+/** What the lobby says of the computer jumpers who will take the free places; nothing while they are off. */
+function RoomComputers({ view }: { view: RoomView }) {
+  if (view.computerLevel === null) return null;
+  const count = view.places - view.players.length;
+  const level = UI_TEXT.competition.levels[view.computerLevel];
+  return (
+    <div className="row rooms-readonly-row">
+      <span className="row-select-label">{R().computers.label}</span>
+      <span className="row-value">{`${count}${UI_TEXT.punctuation.list}${level}`}</span>
+    </div>
+  );
+}
+
 function RoomMore({
   view,
   link,
@@ -300,6 +313,7 @@ function RoomMore({
         />
       )}
       <RoomHills view={view} leader={leader} folds={folds} onOpenHills={onOpenHills} />
+      <RoomComputers view={view} />
       {leader && (
         <button type="button" className="row pixel-button" onClick={onOpenSettings}>
           {R().room.settings}
@@ -354,11 +368,20 @@ function JumpNotices({ notices, updateNotice }: { notices: readonly string[]; up
   );
 }
 
+/** How a break ends, as the players who do not lead are told; only a break after a hill waits for the leader. */
+function breakNoteOf(view: RoomView): string | null {
+  if (view.phase !== "between") return null;
+  const afterHill = nextHillTitleOf(view) !== null;
+  if (view.nextRoundAtMs === null) return afterHill ? ROOMS_TEXT.series.nextByLeader : null;
+  return afterHill ? ROOMS_TEXT.series.nextByItself : ROOMS_TEXT.between.byItself;
+}
+
 /** The screen after the own jump, between the rounds or at the end, above its chat. */
 function StageContent(props: StageProps) {
   const { view, results, leader, folds } = props;
   const total = competitionsOf(view);
   const nextHill = nextHillTitleOf(view);
+  const breakNote = leader ? null : breakNoteOf(view);
   return (
     <>
       <h2 className="screen-subtitle">
@@ -373,9 +396,7 @@ function StageContent(props: StageProps) {
       {view.phase === "finished" && (
         <FinishedStage view={view} results={results} folds={folds} onOpenPlayer={props.onOpenPlayer} />
       )}
-      {!leader && view.phase === "between" && view.nextRoundAtMs !== null && (
-        <p className="note">{nextHill === null ? ROOMS_TEXT.between.byItself : ROOMS_TEXT.series.nextByItself}</p>
-      )}
+      {breakNote !== null && <p className="note">{breakNote}</p>}
       {!leader && view.phase === "finished" && <p className="note">{ROOMS_TEXT.result.rematchByLeader}</p>}
       <StageActions
         leader={leader}

@@ -13,6 +13,7 @@ export const rooms: RoomsMessages = {
     fewer: "Vähemmän paikkoja",
     more: "Enemmän paikkoja",
   },
+  computers: { label: "Tietokonevastustajat", off: "ei" },
   state: {
     waiting: "Odottaa",
     jumping: "Hyppäävät",
@@ -194,6 +195,7 @@ export const rooms: RoomsMessages = {
     barName: "Odotetaan",
     barEnd: "Kierros ohi",
     players: (count) => `${count} ${plural(count, { one: "pelaaja", other: "pelaajaa" })}`,
+    jumpers: (count) => `${count} ${plural(count, { one: "hyppääjä", other: "hyppääjää" })}`,
     lateNext: "Seuraava kierros",
     lateRematch: "Uusinnan jälkeen",
   },
@@ -216,6 +218,7 @@ export const rooms: RoomsMessages = {
     results: "Mäen tulokset",
     nextHill: "Seuraava mäki",
     nextByItself: "Seuraava mäki alkaa itsestään.",
+    nextByLeader: "Johtaja voi aloittaa seuraavan mäen.",
     fromNextHill: "Hyppäät seuraavasta mäestä alkaen.",
     endNote: (count) => `Lopputilanne ${count} kilpailun jälkeen`,
   },

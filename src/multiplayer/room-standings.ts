@@ -1,20 +1,27 @@
 import { countedPoints } from "../game/competition";
 import { hundredths } from "../game/competition-common";
 import { compareCupTallies, cupPointsFor, cupTally } from "../game/cup";
-import type { RoomJump, RoomPlayer } from "./room";
+import type { RoomScoreView } from "./room-protocol";
+import type { RoomPlayer } from "./room";
+
+/** What the standings read of a jumper, a person or a computer jumper. */
+interface Jumper {
+  readonly jumps: readonly (RoomScoreView | null)[];
+  readonly hillPlaces: readonly (number | null)[];
+}
 
 /** The sum of a player's jumps of one hill in whole hundredths, counted by the `fis` rule. */
-export const hillTotal = (jumps: readonly (RoomJump | null)[]): number =>
+export const hillTotal = (jumps: Jumper["jumps"]): number =>
   jumps.reduce((sum, jump) => sum + (jump === null ? 0 : hundredths(countedPoints(jump, "fis"))), 0);
 
-export const hasJumped = (player: Pick<RoomPlayer, "jumps">): boolean => player.jumps.some((jump) => jump !== null);
+export const hasJumped = (player: Pick<Jumper, "jumps">): boolean => player.jumps.some((jump) => jump !== null);
 
 /**
- * The players with the place of the hill just over added to their places: shared among equal totals, and null for
- * one who made no jump on it.
+ * The players with the place of the hill just over added to their places: their place in `field`, everybody who may
+ * have jumped, shared among equal totals, and null for one who made no jump on it.
  */
-export function withHillPlaces<P extends Pick<RoomPlayer, "jumps" | "hillPlaces">>(players: readonly P[]): P[] {
-  const totals = players.filter(hasJumped).map((player) => hillTotal(player.jumps));
+export function withHillPlaces<P extends Jumper>(players: readonly P[], field: readonly Jumper[] = players): P[] {
+  const totals = field.filter(hasJumped).map((player) => hillTotal(player.jumps));
   return players.map((player) => {
     const own = hillTotal(player.jumps);
     const place = hasJumped(player) ? 1 + totals.filter((total) => total > own).length : null;

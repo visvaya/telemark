@@ -84,6 +84,10 @@
   font-palette: --tone-white;
   overflow-wrap: break-word;
 }
+/* Several winners share the heading: their names must leave the classification in view. */
+.screen h2.rooms-winner.rooms-winner-shared {
+  font-size: var(--row-size);
+}
 .rooms-jumping {
   display: flex;
   flex-direction: column;
@@ -172,6 +176,9 @@
   .screen h2.rooms-winner {
     font-size: 80px;
   }
+  .screen h2.rooms-winner.rooms-winner-shared {
+    font-size: 48px;
+  }
 }
 /*
  * Beside the chat two distances with a fall each leave a name its room only with these sizes. The tables under
@@ -188,11 +195,15 @@
   }
   .contest-table.rooms-table.rounds-2 th.contest-total,
   .settings-group .contest-table.rooms-table th.contest-total {
-    width: 12%;
+    width: 1%;
+  }
+  /* A unit beside each distance would divide a name of usual length. */
+  .contest-table.rooms-table.rounds-2 .contest-unit {
+    display: none;
   }
 }
-/* Two jumps with a fall each would read as one run of words. */
-@media (min-width: 1100px) {
+/* Two jumps with a fall each would read as one run of words. Beside the chat the names need the width. */
+@media (min-width: 1100px) and (max-width: 1279px) {
   .contest-table.rooms-table.rounds-2 .contest-jump-2 {
     padding-left: 16px;
   }
@@ -246,7 +257,8 @@
 /* A narrow phone puts the points on the line of the name and each jump on a whole line of its own below. */
 @media (max-width: 479px) {
   .contest-table.rooms-table {
-    --place-col: 32px;
+    /* Holds a place of two digits, which a full room reaches. */
+    --place-col: 36px;
   }
   /* The points take what they need, so the name gets the rest; their heading is wider than they are. */
   .contest-table.rooms-table:is(.rounds-1, .rounds-2) tr {

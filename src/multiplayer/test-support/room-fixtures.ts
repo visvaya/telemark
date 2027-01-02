@@ -8,6 +8,8 @@ import { createRoom, decide, type RoomDecision, type RoomDeps, type RoomEvent, t
 export const T0 = 1_000_000;
 export const HILL = "own-15";
 export const SEED = 77;
+/** The draw of what no message carries, unlike the round's seed. */
+const SECRET_SEED = 4242;
 
 export const keyOf = (n: number): string => `key${n}`;
 const idForKey = (key: string): string => `hash:${key}`;
@@ -32,8 +34,10 @@ export function depsAt(nowMs: number, overrides: Partial<RoomDeps> = {}): RoomDe
   return {
     nowMs,
     newSeed: SEED,
+    secretSeed: () => SECRET_SEED,
     revision: CHALLENGE_REVISION,
     checkJump: fakeCheck,
+    computerJump: () => ({ distanceM: 95, points: 45, fell: false }),
     hillIds: OWN_HILLS.map((hill) => hill.id),
     framesOf: (inputs) => JUMPS[inputs]?.frames ?? null,
     ...overrides,

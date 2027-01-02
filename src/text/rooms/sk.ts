@@ -13,6 +13,7 @@ export const rooms: RoomsMessages = {
     fewer: "Menej miest",
     more: "Viac miest",
   },
+  computers: { label: "Súperi z počítača", off: "žiadni" },
   state: {
     waiting: "Čaká",
     jumping: "Skáču",
@@ -194,6 +195,7 @@ export const rooms: RoomsMessages = {
     barName: "Čakáme na",
     barEnd: "Kolo sa skončilo",
     players: (count) => `${count} ${plural(count, { one: "hráča", few: "hráčov", other: "hráčov" })}`,
+    jumpers: (count) => `${count} ${plural(count, { one: "skokana", few: "skokanov", other: "skokanov" })}`,
     lateNext: "Ďalšie kolo",
     lateRematch: "Po odvete",
   },
@@ -216,6 +218,7 @@ export const rooms: RoomsMessages = {
     results: "Výsledky mostíka",
     nextHill: "Ďalší mostík",
     nextByItself: "Ďalší mostík začne sám.",
+    nextByLeader: "Ďalší mostík môže spustiť vedúci.",
     fromNextHill: "Skáčeš od ďalšieho mostíka.",
     endNote: (count) => `Konečné poradie po ${count} súťažiach`,
   },

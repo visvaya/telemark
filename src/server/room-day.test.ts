@@ -370,94 +370,105 @@ describe("a day of rooms", () => {
     expect(Math.max(day1Rows, day2Rows)).toBeLessThanOrEqual(16_000);
   }, 60_000);
 
-  it("writes no more than ROUND_WORST_ROWS in a round at its worst", async () => {
-    const made = await makeRoomByApi();
-    const keys = Array.from({ length: 8 }, (_value, i) => `${"A".repeat(42)}${i}`);
-    const sockets: FakeWebSocket[] = [];
-    await sequence(8, async (i) => {
-      const ws = await connect(made.ctx, made.room, T0 + 10 + i);
-      await hello(made.room, ws, keys[i] ?? "", `P${i}`, T0 + 10 + i);
-      sockets.push(ws);
-    });
-    const startAt = T0 + 1000;
-    vi.setSystemTime(startAt);
-    const before = made.ctx.rowsWritten;
-    await made.room.webSocketMessage(socketAt(sockets, 0), JSON.stringify({ type: "start" }));
-    const state = stateOf(made.ctx);
-    const seed = Number(state["roundSeed"]);
-    const starts = Number(state["roundStartedAtMs"]);
-    const hill = String([state["hillIds"]].flat()[0]);
-    const events: { at: number; run: () => Promise<void> }[] = [];
-    for (let t = starts + 10_000; t < starts + ROOM.ROUND_MS; t += 10_000) {
-      events.push({
-        at: t,
-        run: () => {
-          made.ctx.ping(socketAt(sockets, 0), t);
-          return Promise.resolve();
-        },
+  it.each([
+    [0, ROOM.DEFAULT_PLACES],
+    [8, ROOM.MAX_PLAYERS],
+  ])(
+    "writes no more than ROUND_WORST_ROWS in a round at its worst, with %i computer jumpers",
+    async (count, places) => {
+      const made = await makeRoomByApi(testAllowance(), T0, { places });
+      const keys = Array.from({ length: 8 }, (_value, i) => `${"A".repeat(42)}${i}`);
+      const sockets: FakeWebSocket[] = [];
+      await sequence(8, async (i) => {
+        const ws = await connect(made.ctx, made.room, T0 + 10 + i);
+        await hello(made.room, ws, keys[i] ?? "", `P${i}`, T0 + 10 + i);
+        sockets.push(ws);
       });
-    }
-    for (const i of [1, 2, 3]) {
-      for (let t = starts + 3000 + i * 1700; t < starts + 20_000 + i * 4000; t += 8000) {
+      if (count > 0) {
+        vi.setSystemTime(T0 + 500);
+        await made.room.webSocketMessage(socketAt(sockets, 0), JSON.stringify({ type: "computers", level: 2 }));
+      }
+      const startAt = T0 + 1000;
+      vi.setSystemTime(startAt);
+      const before = made.ctx.rowsWritten;
+      await made.room.webSocketMessage(socketAt(sockets, 0), JSON.stringify({ type: "start" }));
+      const state = stateOf(made.ctx);
+      const seed = Number(state["roundSeed"]);
+      const starts = Number(state["roundStartedAtMs"]);
+      const hill = String([state["hillIds"]].flat()[0]);
+      const events: { at: number; run: () => Promise<void> }[] = [];
+      for (let t = starts + 10_000; t < starts + ROOM.ROUND_MS; t += 10_000) {
         events.push({
           at: t,
           run: () => {
-            made.ctx.ping(socketAt(sockets, i), t);
+            made.ctx.ping(socketAt(sockets, 0), t);
             return Promise.resolve();
           },
         });
       }
-    }
-    for (const i of [4, 5, 6, 7]) {
+      for (const i of [1, 2, 3]) {
+        for (let t = starts + 3000 + i * 1700; t < starts + 20_000 + i * 4000; t += 8000) {
+          events.push({
+            at: t,
+            run: () => {
+              made.ctx.ping(socketAt(sockets, i), t);
+              return Promise.resolve();
+            },
+          });
+        }
+      }
+      for (const i of [4, 5, 6, 7]) {
+        events.push({
+          at: starts + i * 1000,
+          run: () => {
+            made.ctx.ping(socketAt(sockets, i), starts + i * 1000);
+            return Promise.resolve();
+          },
+        });
+      }
+      for (let i = 1; i <= 4; i++) {
+        const { inputs, logic } = pilotJump(hill, seed, i + 1);
+        const at = starts + (logic.frame / ROOM.FRAMES_PER_SECOND) * 1000 + 1 + i * 1000;
+        events.push({
+          at,
+          run: async () => {
+            await made.room.webSocketMessage(
+              socketAt(sockets, i),
+              JSON.stringify({ type: "jump", round: 1, inputs: encodeInputs(inputs) }),
+            );
+          },
+        });
+      }
       events.push({
-        at: starts + i * 1000,
-        run: () => {
-          made.ctx.ping(socketAt(sockets, i), starts + i * 1000);
-          return Promise.resolve();
-        },
-      });
-    }
-    for (let i = 1; i <= 4; i++) {
-      const { inputs, logic } = pilotJump(hill, seed, i + 1);
-      const at = starts + (logic.frame / ROOM.FRAMES_PER_SECOND) * 1000 + 1 + i * 1000;
-      events.push({
-        at,
+        at: starts + 40_000,
         run: async () => {
-          await made.room.webSocketMessage(
-            socketAt(sockets, i),
-            JSON.stringify({ type: "jump", round: 1, inputs: encodeInputs(inputs) }),
-          );
+          await made.room.webSocketMessage(socketAt(sockets, 5), JSON.stringify({ type: "leave" }));
         },
       });
-    }
-    events.push({
-      at: starts + 40_000,
-      run: async () => {
-        await made.room.webSocketMessage(socketAt(sockets, 5), JSON.stringify({ type: "leave" }));
-      },
-    });
-    events.sort((a, b) => a.at - b.at);
-    let now = startAt;
-    let atEvent = 0;
-    const end = starts + ROOM.ROUND_MS + 5000;
-    const runEvents = async (): Promise<void> => {
-      if (now >= end) return;
-      const eventAt = events[atEvent]?.at ?? Infinity;
-      const alarmAt = made.ctx.alarmMs ?? Infinity;
-      const next = Math.min(eventAt, alarmAt, end);
-      if (next === Infinity) return;
-      now = next;
-      vi.setSystemTime(now);
-      if (alarmAt <= next) await made.room.alarm();
-      else await events[atEvent++]?.run();
-      const current = storedRecord(made.ctx);
-      if (current === null || current["phase"] !== "round") return;
-      return runEvents();
-    };
-    await runEvents();
-    expect(stored(made.ctx)).toMatchObject({ phase: "between" });
-    expect(made.ctx.rowsWritten - before).toBeLessThanOrEqual(ROOM.ROUND_WORST_ROWS);
-  });
+      events.sort((a, b) => a.at - b.at);
+      let now = startAt;
+      let atEvent = 0;
+      const end = starts + ROOM.ROUND_MS + 5000;
+      const runEvents = async (): Promise<void> => {
+        if (now >= end) return;
+        const eventAt = events[atEvent]?.at ?? Infinity;
+        const alarmAt = made.ctx.alarmMs ?? Infinity;
+        const next = Math.min(eventAt, alarmAt, end);
+        if (next === Infinity) return;
+        now = next;
+        vi.setSystemTime(now);
+        if (alarmAt <= next) await made.room.alarm();
+        else await events[atEvent++]?.run();
+        const current = storedRecord(made.ctx);
+        if (current === null || current["phase"] !== "round") return;
+        return runEvents();
+      };
+      await runEvents();
+      expect(stored(made.ctx)).toMatchObject({ phase: "between" });
+      expect(stored(made.ctx)).toMatchObject({ computers: { length: count } });
+      expect(made.ctx.rowsWritten - before).toBeLessThanOrEqual(ROOM.ROUND_WORST_ROWS);
+    },
+  );
 
   it("keeps a round alive when strangers close and open sockets to use its rows up", async () => {
     const made = await makeRoomByApi();

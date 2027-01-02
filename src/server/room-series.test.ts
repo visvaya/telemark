@@ -41,8 +41,18 @@ async function sequence(count: number, action: (index: number) => Promise<void> 
 
 const renewed = (ws: FakeWebSocket): boolean => ws.closeCalls.some((call) => call.code === ROOM_CLOSE_CODES.renew);
 
-/** An open room of `count` players, all on one network, whose game joins again whenever the room says `renew`. */
-async function roomOf(count: number, hillIds: readonly string[], startMs: number, doubleCup = false) {
+/**
+ * An open room of `count` players, all on one network, whose game joins again whenever the room says `renew`. With
+ * `computers`, computer jumpers of the middle level take every other place. The last person's jump lands about
+ * `landedByMs` after a start. Every start has to be taken at the first press or on time, unless `retries` allows
+ * more.
+ */
+async function roomOf(
+  count: number,
+  hillIds: readonly string[],
+  startMs: number,
+  { doubleCup = false, computers = false, landedByMs = 80_000, retries = 0 } = {},
+) {
   const schedule = doubleCup ? [...hillIds, ...hillIds] : hillIds;
   const allowance = testAllowance();
   vi.setSystemTime(startMs);
@@ -112,11 +122,12 @@ async function roomOf(count: number, hillIds: readonly string[], startMs: number
     await join(i);
   });
   await send(leader(), { type: "settings", hillIds, doubleCup });
+  if (computers) await send(leader(), { type: "computers", level: 2 });
 
   /** The leader presses start, again after a renewal swallowed the press. */
   const pressStart = async (attempt = 0): Promise<void> => {
     if (state()["phase"] === "round") return;
-    if (attempt > 2) throw new Error("the round did not start");
+    if (attempt > retries) throw new Error("the round did not start");
     now += 500;
     await send(leader(), { type: "start" });
     await pressStart(attempt + 1);
@@ -124,12 +135,19 @@ async function roomOf(count: number, hillIds: readonly string[], startMs: number
   /** Waits for the automatic start, which a refused one sets again once the leader is back. */
   const awaitStart = async (attempt = 0): Promise<void> => {
     if (state()["phase"] === "round") return;
-    if (attempt > 2) throw new Error("the round did not start by itself");
+    if (attempt > retries) throw new Error("the round did not start by itself");
     await pass(Number(state()["nextRoundAtMs"]));
     await awaitStart(attempt + 1);
   };
 
-  /** One round in which the last jump lands about 80 s after the start. */
+  /** Rings the alarms until the jumpers left when the people are done have jumped. */
+  const ringRest = async (): Promise<void> => {
+    if (state()["phase"] !== "round") return;
+    await pass(made.ctx.alarmMs ?? now + 1);
+    await ringRest();
+  };
+
+  /** One whole round. */
   const playRound = async (round: number, byItself: boolean): Promise<void> => {
     if (byItself) await awaitStart();
     else await pressStart();
@@ -140,9 +158,10 @@ async function roomOf(count: number, hillIds: readonly string[], startMs: number
     await sequence(count, async (i) => {
       const { inputs, logic } = pilotJump(hillId, seed, i + 1);
       const flownMs = (logic.frame / ROOM.FRAMES_PER_SECOND) * 1000 + 1;
-      await pass(startsAtMs + Math.max(flownMs, (80_000 * (i + 1)) / count));
+      await pass(startsAtMs + Math.max(flownMs, (landedByMs * (i + 1)) / count));
       await send(i, { type: "jump", round, inputs: encodeInputs(inputs) });
     });
+    await ringRest();
   };
 
   /** Every round of the competition; each second one starts by itself. */
@@ -167,11 +186,12 @@ async function roomOf(count: number, hillIds: readonly string[], startMs: number
 
 type Played = Awaited<ReturnType<typeof roomOf>>;
 
-/** What a finished competition has to show: every hill scored for everyone, and no room cut short. */
+/** What a finished competition has to show: every hill scored for every jumper, and no room cut short. */
 function expectWhole(played: Played, count: number, hills = LIST.length): void {
   const state = played.state();
   expect(state).toMatchObject({ phase: "finished", round: hills * ROOM.ROUND_COUNT });
-  const placed = [state["players"]].flat().map((player) => [field(player, "hillPlaces")].flat().length);
+  const jumpers = [state["players"], state["computers"]].flat();
+  const placed = jumpers.map((jumper) => [field(jumper, "hillPlaces")].flat().length);
   expect(placed).toEqual(Array.from({ length: count }, () => hills));
   expect(played.allowance.grants.every((grant) => grant.outcome === "granted")).toBe(true);
   expect(played.ctx.deleted).toBe(0);
@@ -195,7 +215,7 @@ describe("a competition on every built-in hill", () => {
   ])(
     "is jumped to its end by %i players, doubled: %s, and several fit in a day of rows",
     async (count, doubleCup, startMs) => {
-      const played = await roomOf(count, LIST, startMs, doubleCup);
+      const played = await roomOf(count, LIST, startMs, { doubleCup });
       await played.playAll();
       expectWhole(played, count, doubleCup ? LIST.length * 2 : LIST.length);
       const networkGrants = grantedRows(played.allowance);
@@ -215,12 +235,41 @@ describe("a competition on every built-in hill", () => {
 
   it("is jumped to its end across midnight, renewing the grant of the day before", async () => {
     const midnight = (Math.floor(T0 / DAY_MS) + 1) * DAY_MS;
-    const played = await roomOf(16, LIST, midnight - 50 * 60_000);
+    // The first start of the new day renews the grant instead of starting the round.
+    const played = await roomOf(16, LIST, midnight - 50 * 60_000, { retries: 1 });
     await played.playAll();
     expectWhole(played, 16);
     expect(played.now()).toBeGreaterThan(midnight);
     expect(meterOf(played.ctx).day).toBe(midnight / DAY_MS);
   }, 60_000);
+});
+
+describe("a competition with computer jumpers in the free places", () => {
+  it.each([1, 5, LIST.length])(
+    "is jumped to its end by two people and fourteen computer jumpers on %i hills",
+    async (hills) => {
+      const played = await roomOf(2, LIST.slice(0, hills), T0, { computers: true });
+      await played.playAll();
+      expectWhole(played, ROOM.MAX_PLAYERS, hills);
+      const networkGrants = grantedRows(played.allowance);
+      expect(Math.floor(ROOM.MAX_NETWORK_ROWS_PER_DAY / networkGrants)).toBeGreaterThanOrEqual(1);
+    },
+    120_000,
+  );
+
+  // People are done early, so the last computer jumpers jump after them and their jumps end the rounds.
+  it.each([2, 4])(
+    "starts every round at the first press or on time after %i people, done early, and computer jumpers",
+    async (count) => {
+      const hills = 7;
+      const early = { computers: true, landedByMs: 20_000 };
+      const played = await roomOf(count, LIST.slice(0, hills), T0, early);
+      await played.playAll();
+      expectWhole(played, ROOM.MAX_PLAYERS, hills);
+      expect(played.renewals()).toBeGreaterThan(0);
+    },
+    120_000,
+  );
 });
 
 describe("between the hills of a room", () => {
