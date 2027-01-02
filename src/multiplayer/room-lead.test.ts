@@ -281,6 +281,37 @@ describe("an idle leader after a hill nobody jumped", () => {
     expect(apply(idle, { type: "tick" }, ends).ended).toBe(true);
   });
 
+  it("goes round the room, so that every connected player gets the lead", () => {
+    let state = unjumped(["Ala", "Ola", "Ewa", "Iza"]);
+    const leaders = [state.hostId];
+    for (let pass = 0; pass < 4; pass++) {
+      const wake = nextWakeMs(state);
+      if (wake === null) throw new Error("nothing wakes the room");
+      state = apply(state, { type: "tick" }, wake);
+      leaders.push(state.hostId);
+    }
+    expect(leaders).toEqual([host, second, third, idOf(4), host]);
+  });
+
+  it.each([
+    ["a player who returns", helloEvent(keyOf(2), "Ola")],
+    ["a new player", helloEvent(keyOf(3), "Ewa")],
+  ])("starts the 5 minutes anew when %s comes to a leader who was alone", (_who, arrival) => {
+    const away = apply(unjumped(["Ala", "Ola"]), { type: "disconnect", player: second }, ENDED + 1000);
+    const at = ENDED + 10 * 60_000;
+    const back = apply(away, arrival, at);
+    expect(apply(back, { type: "tick" }, at + 1).hostId).toBe(host);
+    expect(nextWakeMs(back)).toBe(at + ROOM.LEADER_IDLE_BREAK_MS);
+  });
+
+  it("starts the 5 minutes anew when the leader returns with the others away", () => {
+    let state = apply(unjumped(["Ala", "Ola"]), { type: "disconnect", player: second }, ENDED + 1000);
+    state = apply(state, { type: "disconnect", player: host }, ENDED + 2000);
+    const at = ENDED + 10 * 60_000;
+    state = apply(state, helloEvent(keyOf(1), "Ala"), at);
+    expect([state.hostId, state.leaderActAtMs]).toEqual([host, at]);
+  });
+
   it("keeps the 30 seconds of a lost leader", () => {
     const state = apply(unjumped(), { type: "disconnect", player: host }, ENDED + 1000);
     const passed = apply(state, { type: "tick" }, ENDED + 1000 + ROOM.LEADER_TAKEOVER_MS);

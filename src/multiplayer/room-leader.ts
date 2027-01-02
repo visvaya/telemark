@@ -11,6 +11,12 @@ const earliestConnected = (players: readonly RoomPlayer[], except: string | null
 const earliestAny = (players: readonly RoomPlayer[], except: string | null = null): RoomPlayer | null =>
   players.filter((player) => player.id !== except).toSorted(byJoin)[0] ?? null;
 
+/** The connected player after `id` in the order of the players, going round; null when there is no other. */
+const nextConnected = (players: readonly RoomPlayer[], id: string | null): RoomPlayer | null => {
+  const at = players.findIndex((player) => player.id === id);
+  return [...players.slice(at + 1), ...players.slice(0, at)].find((player) => player.connected) ?? null;
+};
+
 /** The next leader when the leader leaves for good: the earliest connected, else the earliest left. */
 export function successorOf(players: readonly RoomPlayer[]): RoomPlayer | null {
   return earliestConnected(players) ?? earliestAny(players);
@@ -91,7 +97,7 @@ export function normalizeLeadership(state: RoomState, nowMs: number): RoomState 
   }
   const pass = passLeaderAt(next);
   if (pass !== null && nowMs >= pass) {
-    const candidate = earliestConnected(next.players, next.hostId);
+    const candidate = nextConnected(next.players, next.hostId);
     if (candidate !== null) next = withLeader(next, candidate.id, nowMs, { clearClaims: true });
   }
   return next;

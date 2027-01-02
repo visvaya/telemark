@@ -48,13 +48,15 @@ The numbers are in `src/multiplayer/room-rules.ts`.
     after 60 s (the view says when). The next hill is an exception: after a hill on which no player in the room made a
     jump, whatever the computer jumpers did, the break waits for the leader's start, no time is shown and the room ends
     by its idle limit as in the lobby. In that break, when the leader is connected but has done nothing for 5 minutes
-    since the hill ended and at least one other player is connected, the lead passes for good to the next one, ready or
-    not. A break with a running time never passes the lead. In the lobby and after the end: when at least one other
-    player is connected and all the others have been ready for 60 s, the lead passes for good to the next one. `ready`
-    therefore also works after the end. Any act of the leader starts the 60 s, or the 5 minutes, again. A lead that
-    passes for idleness is no activity: a room where nobody does anything still ends. When the leader opens the choice
-    of hills and while they tick hills, which are sent only once chosen, the game sends the room's current choice
-    again, at most once in 20 s, and that counts as an act.
+    and at least one other player is connected, the lead passes for good to the next one, ready or not. The 5 minutes
+    count from the end of the hill, and start anew when the first player comes to a leader who was alone there. A break
+    with a running time never passes the lead. In the lobby and after the end: when at least one other player is
+    connected and all the others have been ready for 60 s, the lead passes for good to the next one. `ready` therefore
+    also works after the end. The next one is the connected player who stands after the leader in the order the players
+    came in, going round to the first, so every player gets a turn. Any act of the leader starts the 60 s, or the
+    5 minutes, again. A lead that passes for idleness is no activity: a room where nobody does anything still ends.
+    When the leader opens the choice of hills and while they tick hills, which are sent only once chosen, the game sends
+    the room's current choice again, at most once in 20 s, and that counts as an act.
   - Nobody is connected: the lead stays; whoever returns first leads when the leader's 30 s are over. When the last
     player leaves by themselves, the room ends at once.
   - A new leader takes over everything, bans and the code included, and their own silence is lifted. A stand-in who
