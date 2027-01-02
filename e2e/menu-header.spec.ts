@@ -84,6 +84,19 @@ for (const language of LANGUAGE_IDS) {
   });
 }
 
+test("on a short screen held sideways the version starts where the title does", async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await openMenu(page);
+  await page.evaluate(() => document.fonts.ready);
+  const inkLeft = (selector: string) =>
+    page.locator(selector).evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return range.getClientRects()[0]?.left ?? Number.NaN;
+    });
+  expect(Math.abs((await inkLeft(".menu-version")) - (await inkLeft(".menu-header h1")))).toBeLessThanOrEqual(1);
+});
+
 test("the language picker changes the language at once, keeps the focus and is kept after a reload", async ({
   page,
 }) => {

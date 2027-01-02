@@ -403,9 +403,10 @@
     line-height: 1.25;
   }
 
+  /* The basis leaves out the margin by which the version stands before its line, so alone it does not move up. */
   .menu-homage {
     order: 2;
-    flex: 1 1 200px;
+    flex: 1 1 212px;
     min-width: 0;
     margin: 0;
     font-size: 12px;
@@ -414,7 +415,6 @@
 
   .menu-version {
     order: 3;
-    margin-left: 0;
     min-height: 44px;
   }
 
