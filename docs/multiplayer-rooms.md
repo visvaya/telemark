@@ -322,7 +322,8 @@ after somebody leads.
 When little is left, under `ROOM.LOW_ROWS` or because the grant is of an earlier day, and no round is played, the
 connection whose message was just handled is closed with 4010 (`renew`) after the message was handled and
 answered; it joins again and tops the room up. When an alarm ends a round of a room with computer jumpers, one
-player's connection is renewed in the same way, since no message ended it. A round starts only when what is left
+player's connection is renewed in the same way, since no message ended it. So it is when the last awaited player ends
+a round by leaving, since their own connection is closed by then. A round starts only when what is left
 covers a whole round at its worst (`ROOM.ROUND_WORST_ROWS` plus `ROOM.DELETE_ROWS`); otherwise the leader gets 4010
 first and the round does not start. A grant of an earlier day covers only finishing the round being played and the deletion; outside a round
 only the end of a connection and a `leave` are written from it, a join tops up first, and an alarm that rings may end what is due. When what is
