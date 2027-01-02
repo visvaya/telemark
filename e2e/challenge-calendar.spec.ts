@@ -170,12 +170,16 @@ test("the calendar starts open and stays as left until the game is closed", asyn
 });
 
 test("no day before the challenge began is offered", async ({ page, traits }) => {
-  await serveChallenge(page, memoryApi(Date.now(), dayAt(Date.now() - DAY_MS)));
+  // A day inside a month: on the second of one the first day has none before it there.
+  const nowMs = Date.UTC(2026, 11, 16, 12);
+  await page.clock.setFixedTime(nowMs);
+  const { net } = await serveChallenge(page, memoryApi(nowMs, dayAt(nowMs - DAY_MS)));
+  net.aheadMs = nowMs - Date.now();
   await openMenu(page);
   await openChallengeCalendar(page, traits);
   await expect(calendarDays(page)).toHaveCount(2);
   // The days before the first one stand there too, not to be chosen, and so do the days still to come.
-  const firstDate = Number(dayAt(Date.now() - DAY_MS).slice(-2));
+  const firstDate = Number(dayAt(nowMs - DAY_MS).slice(-2));
   const off = page.locator(".calendar-day-off");
   await expect(off.first()).toHaveText("1");
   await expect(off.nth(firstDate - 2)).toHaveText(String(firstDate - 1));
