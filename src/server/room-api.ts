@@ -1,5 +1,6 @@
 import { isNameAllowed } from "../challenge/name-check";
 import { field } from "../game/field";
+import type { CpuLevelSetting } from "../game/competition-common";
 import { cleanTeamName } from "../game/team-competition";
 import { OWN_HILL_SPECS } from "../hills/own-hills";
 import {
@@ -11,6 +12,7 @@ import {
   roomCode,
   type RoomAccess,
 } from "../multiplayer/room-rules";
+import { computerLevelOf } from "../multiplayer/room-protocol";
 import type { RemoteRoomList } from "./room-list-types";
 import { allowanceNetworkOf, answer, boundedText, networkOf, playerOf, refusal } from "./http";
 
@@ -18,7 +20,8 @@ const ROOMS_API_PATH = "/api/rooms";
 /** The header the API uses to hand the network to the room; the room keeps neither the address nor its tags. */
 export const ROOM_NETWORK_HEADER = "x-telemark-network";
 /**
- * How many bytes of a room-making body are read: enough for a hill id, access, name, places and the JSON around them.
+ * How many bytes of a room-making body are read: enough for a hill id, access, name, places, a computer level and
+ * the JSON around them.
  * @internal Exported for tests; the API uses it in this module.
  */
 export const MAX_ROOM_BODY_BYTES = 1024;
@@ -37,6 +40,7 @@ export interface CreateRoomRequest {
   access: RoomAccess;
   name: string | null;
   places: number;
+  computerLevel: CpuLevelSetting | null;
   nowMs: number;
   /** The hash of the key that makes the room, if known. */
   owner?: string;
@@ -81,6 +85,7 @@ interface RoomInput {
   access: RoomAccess;
   name: string | null;
   places: number;
+  computerLevel: CpuLevelSetting | null;
 }
 
 function defaultHillId(): string {
@@ -108,7 +113,15 @@ async function inputOf(request: Request, deps: RoomsDeps): Promise<{ input: Room
   const read = await boundedText(request, MAX_ROOM_BODY_BYTES);
   if (!read.ok) return { refusal: refusal(read.error) };
   if (read.text.trim() === "")
-    return { input: { hillId: defaultHillId(), access: "hidden", name: null, places: ROOM.DEFAULT_PLACES } };
+    return {
+      input: {
+        hillId: defaultHillId(),
+        access: "hidden",
+        name: null,
+        places: ROOM.DEFAULT_PLACES,
+        computerLevel: null,
+      },
+    };
   let body: unknown;
   try {
     body = JSON.parse(read.text) as unknown;
@@ -126,7 +139,9 @@ async function inputOf(request: Request, deps: RoomsDeps): Promise<{ input: Room
   if (!name.ok) return { refusal: refusal(name.error) };
   const places = readPlaces(field(body, "places"));
   if (places === null) return { refusal: refusal("badRequest") };
-  return { input: { hillId: chosenHill, access: access.access, name: name.name, places } };
+  const computerLevel = computerLevelOf(field(body, "computerLevel") ?? null);
+  if (computerLevel === undefined) return { refusal: refusal("badRequest") };
+  return { input: { hillId: chosenHill, access: access.access, name: name.name, places, computerLevel } };
 }
 
 /** Takes the rows a new room needs before a code is drawn; a refusal or failure is the answer itself. */
@@ -160,6 +175,7 @@ async function drawRoom(deps: RoomsDeps, owner: string, input: RoomInput, nowMs:
     access: input.access,
     name: input.name,
     places: input.places,
+    computerLevel: input.computerLevel,
     nowMs,
     owner,
   });

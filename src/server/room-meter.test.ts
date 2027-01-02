@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { pilotJump } from "../challenge/test-support/pilot-jump";
 import { field } from "../game/field";
+import { OWN_HILLS } from "../game/hill-choice";
 import { ROOM, utcDayOf } from "../multiplayer/room-rules";
 import { encodeInputs } from "../storage/input-codec";
 import { ROOM_CLOSE_CODES } from "./room-session";
@@ -64,7 +65,103 @@ async function startAndJump(world: Awaited<ReturnType<typeof makeRoomByApi>>, le
   return { state, nextRound: Number(state["nextRoundAtMs"]) };
 }
 
+const DAY_MS = 86_400_000;
+/** As far apart as the chat lines that keep a room open can be with room to spare under its idle limit. */
+const CHAT_EVERY_MS = 29 * 60_000;
+
 describe("the meter of a room", () => {
+  it("pays for a day of idle leaders in a break kept open by chat alone, and still ends when the chat does", async () => {
+    const world = await makeRoomByApi();
+    const { ctx, room, allowance } = world;
+    const players = [
+      { key: KEY1, name: "Ala" },
+      { key: KEY2, name: "Ola" },
+    ] as const;
+    const sockets: [FakeWebSocket, FakeWebSocket] = [
+      await joinAs(world, KEY1, "Ala", T0 + 10),
+      await joinAs(world, KEY2, "Ola", T0 + 20),
+    ];
+    const send = (message: object): Promise<void> => room.webSocketMessage(sockets[0], JSON.stringify(message));
+    let now = T0 + 30;
+    let spoke = now;
+    let renewals = 0;
+    const state = () => storedRecord(ctx);
+    const ringAt = async (atMs: number): Promise<void> => {
+      now = atMs;
+      vi.setSystemTime(now);
+      // The games ping as they do in a round, or the room would take them for lost.
+      for (const ws of sockets) ctx.ping(ws, now);
+      await room.alarm();
+    };
+    /** Joins again a player the room asked to renew, as the game does on its own, and says whether it did. */
+    const rejoin = async (who: 0 | 1): Promise<boolean> => {
+      const old = sockets[who];
+      if (!old.closeCalls.some((call) => call.code === ROOM_CLOSE_CODES.renew)) return false;
+      // The answer to the close is what stores the time of the last chat line.
+      old.answerClose();
+      await room.webSocketClose(old, ROOM_CLOSE_CODES.renew, "renew");
+      now += 100;
+      sockets[who] = await joinAs(world, players[who].key, players[who].name, now);
+      renewals += 1;
+      return true;
+    };
+    /** A line said over the end of the day only renews the connection, so it is said again. */
+    const chat = async (): Promise<void> => {
+      vi.setSystemTime(now);
+      await send({ type: "chat", text: "still here" });
+      const renewed = await rejoin(0);
+      if (renewed) await send({ type: "chat", text: "still here" });
+      spoke = now;
+    };
+    const playUntilBreak = async (): Promise<void> => {
+      if (state()?.["phase"] === "between" && state()?.["nextRoundAtMs"] === null) return;
+      await ringAt(Number(ctx.alarmMs));
+      await playUntilBreak();
+    };
+    /** Rings and talks until \`untilMs\`, and counts how often the lead passed. */
+    const idleUntil = async (untilMs: number, passes = 0): Promise<number> => {
+      if (now >= untilMs) return passes;
+      const host = state()?.["hostId"];
+      if (Number(ctx.alarmMs) < spoke + CHAT_EVERY_MS) {
+        await ringAt(Number(ctx.alarmMs));
+        await rejoin(0);
+        await rejoin(1);
+      } else {
+        now = spoke + CHAT_EVERY_MS;
+        await chat();
+      }
+      return idleUntil(untilMs, passes + (state()?.["hostId"] === host ? 0 : 1));
+    };
+    const ringUntilDeleted = async (): Promise<void> => {
+      if (ctx.deleted > 0) return;
+      await ringAt(Number(ctx.alarmMs));
+      await ringUntilDeleted();
+    };
+
+    vi.setSystemTime(now);
+    await send({ type: "settings", hillIds: OWN_HILLS.slice(0, 2).map((hill) => hill.id), doubleCup: false });
+    await send({ type: "start" });
+    await playUntilBreak();
+    const rowsBefore = ctx.rowsWritten;
+    await chat();
+    const passes = await idleUntil(now + DAY_MS);
+
+    expect(state()).toMatchObject({ ended: false, phase: "between" });
+    expect(ctx.deleted).toBe(0);
+    // A pass is a row and an alarm, at most one in five minutes.
+    expect(passes).toBeLessThanOrEqual(DAY_MS / ROOM.LEADER_IDLE_BREAK_MS);
+    expect(passes).toBeGreaterThan(200);
+    expect(renewals).toBeGreaterThan(0);
+    // So 576 rows a day at most, and joining again at the end of a day adds under 100.
+    expect(ctx.rowsWritten - rowsBefore).toBeLessThan(700);
+    expect(meterOf(ctx).spent).toBeLessThanOrEqual(meterOf(ctx).granted);
+    const granted = allowance.grants.reduce((sum, grant) => sum + grant.rows, 0);
+    expect(granted).toBeLessThanOrEqual(ROOM.MAX_NETWORK_ROWS_PER_DAY / 5);
+
+    await ringUntilDeleted();
+    expect(now).toBeLessThanOrEqual(spoke + ROOM.IDLE_ROOM_MS);
+  });
+
   it("counts its row and alarm in the meter and keeps it across a restart in the middle of a round", async () => {
     const world = await makeRoomByApi();
     const host = await joinAs(world, KEY1, "Ala", T0 + 10);

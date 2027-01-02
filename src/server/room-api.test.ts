@@ -62,13 +62,14 @@ describe("making and joining rooms", () => {
         access: "hidden",
         name: null,
         places: ROOM.DEFAULT_PLACES,
+        computerLevel: null,
         nowMs: START_MS,
       },
     ]);
     expect(api.grants).toEqual([{ network: "", rows: ROOM.MAKE_ROOM_ROWS, nowMs: START_MS }]);
   });
 
-  it("takes hill, access, name and places from the request, refusing a bad one before any grant", async () => {
+  it("takes hill, access, name, places and computer jumpers from the request, refusing a bad one before any grant", async () => {
     const api = memoryRooms(START_MS);
     api.state.random = draws("ACDEFG");
     const made = await post(
@@ -79,6 +80,7 @@ describe("making and joining rooms", () => {
         access: "open",
         name: "Friends",
         places: 12,
+        computerLevel: 0,
       },
     );
     expect(made.status).toBe(200);
@@ -87,6 +89,7 @@ describe("making and joining rooms", () => {
       access: "open",
       name: "Friends",
       places: 12,
+      computerLevel: 0,
     });
 
     const cases: [unknown, string][] = [
@@ -99,6 +102,10 @@ describe("making and joining rooms", () => {
       [{ places: 1 }, "badRequest"],
       [{ places: 0 }, "badRequest"],
       [{ places: 1.5 }, "badRequest"],
+      [{ computerLevel: 6 }, "badRequest"],
+      [{ computerLevel: -1 }, "badRequest"],
+      [{ computerLevel: "2" }, "badRequest"],
+      [{ computerLevel: false }, "badRequest"],
       ["not JSON", "badRequest"],
     ];
     const answers = await Promise.all(

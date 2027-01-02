@@ -403,9 +403,11 @@
     line-height: 1.25;
   }
 
+  /* The basis leaves out the margins by which the version and the language stand out of their line, so neither
+     moves up alone. */
   .menu-homage {
     order: 2;
-    flex: 1 1 200px;
+    flex: 1 1 224px;
     min-width: 0;
     margin: 0;
     font-size: 12px;
@@ -414,13 +416,11 @@
 
   .menu-version {
     order: 3;
-    margin-left: 0;
     min-height: 44px;
   }
 
   .language-choice {
     order: 4;
-    margin-right: 0;
   }
 
   .language-choice-face {

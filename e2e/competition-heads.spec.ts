@@ -71,3 +71,76 @@ for (const language of LANGUAGES) {
     expect(problems).toEqual([]);
   });
 }
+
+/** The names divided over lines, and the rows whose words come within 2 px of the lines around them. */
+const crowdedRows = (page: Page): Promise<string[]> =>
+  page.locator(".contest-table tbody .contest-row").evaluateAll((rows) =>
+    rows.flatMap((row) => {
+      const name = row.querySelector(".contest-name-text");
+      const label = name?.textContent ?? "";
+      const divided = (name?.getClientRects().length ?? 0) > 1 ? [`${label} is divided`] : [];
+      const touching = [...row.children].some((cell) => {
+        const box = cell.getBoundingClientRect();
+        const words = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+        for (let word = words.nextNode(); word !== null; word = words.nextNode()) {
+          // Words for the screen reader alone are cut out of sight.
+          if (word.parentElement?.closest(".sr-only") !== null) continue;
+          const range = document.createRange();
+          range.selectNodeContents(word);
+          for (const line of range.getClientRects()) {
+            if (line.top - box.top < 2 || box.bottom - line.bottom < 2) return true;
+          }
+        }
+        return false;
+      });
+      return touching ? [...divided, `${label} touches a line`] : divided;
+    }),
+  );
+
+test("falls in the jumps of both rounds leave the names whole and clear of the lines on a computer", async ({
+  page,
+  traits,
+}) => {
+  test.skip(!traits.desktop, "the widths are set by the test");
+  await openMenu(page);
+  await startCpuCup(page, traits);
+  await press(button(page, NEXT_ROUND), traits);
+  await expect(page.locator(".contest-table")).toHaveClass(/rounds-2/);
+  // One fall in each column, so both ask for the room of a fall.
+  await page.locator(".contest-table tbody .contest-row").evaluateAll((rows) => {
+    for (const [at, row] of rows.slice(0, 2).entries()) {
+      const jump = row.querySelectorAll(".contest-jump")[at];
+      if (jump === undefined) throw new Error("no jump cell");
+      jump.innerHTML =
+        '<span class="contest-distance">92,85<span class="contest-unit"> m</span></span> <span class="contest-fell">upadek</span>';
+    }
+  });
+  const problems: string[] = [];
+  for (const width of [1100, 1280, 1440, 1600]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const problem of await crowdedRows(page)) problems.push(`${width} px: ${problem}`);
+  }
+  expect(problems).toEqual([]);
+  // The last width leaves the columns room, so each word stays beside its distance.
+  const beside = await page.locator(".contest-table tbody .contest-jump:has(.contest-fell)").evaluateAll((cells) =>
+    cells.map((cell) => {
+      const distance = cell.querySelector(".contest-distance")?.getBoundingClientRect();
+      const word = cell.querySelector(".contest-fell")?.getBoundingClientRect();
+      // Boxes of neighbouring lines overlap in this font, so the tops tell the lines apart.
+      return distance !== undefined && word !== undefined && word.top < distance.top + distance.height / 2;
+    }),
+  );
+  expect(beside.length).toBeGreaterThanOrEqual(2);
+  expect(beside).not.toContain(false);
+});
+
+test("rows of one line in the team table stay low on a computer", async ({ page, traits }) => {
+  test.skip(!traits.desktop, "the width is set by the test");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openMenu(page);
+  await startCpuTeamCup(page, traits);
+  const rows = page.locator(".contest-team-table tbody tr");
+  await expect(rows.first()).toBeVisible();
+  const heights = await rows.evaluateAll((all) => all.map((row) => row.getBoundingClientRect().height));
+  expect(Math.max(...heights)).toBeLessThanOrEqual(46);
+});

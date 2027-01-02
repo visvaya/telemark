@@ -1,5 +1,5 @@
 import { ask, type Answer, type Send } from "../challenge/challenge-client";
-import { isHillId } from "../game/competition";
+import { isHillId, type CpuLevelSetting } from "../game/competition";
 import { field } from "../game/field";
 import type { ListedRoomView } from "./room-list";
 import { parseAll } from "./room-protocol";
@@ -7,12 +7,13 @@ import { ROOM, isRoomId, readRoomCode, type RoomAccess } from "./room-rules";
 
 const ROOMS = { api: "/api", path: "rooms" } as const;
 
-/** A room as its maker asks for it: the hill, who may find it, its optional name, its places and the maker's key. */
+/** A room as its maker asks for it: the hill, who may find it, its name, places and computer jumpers, and the key. */
 export interface RoomToMake {
   hillId: string;
   access: RoomAccess;
   name: string | null;
   places: number;
+  computerLevel: CpuLevelSetting | null;
   key: string;
 }
 

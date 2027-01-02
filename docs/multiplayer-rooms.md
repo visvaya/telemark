@@ -46,12 +46,17 @@ The numbers are in `src/multiplayer/room-rules.ts`.
     is. When the stand-in is lost as well, the same rule finds the next one.
   - The leader is there but does nothing. Between the rounds, also between two hills, the next round starts by itself
     after 60 s (the view says when). The next hill is an exception: after a hill on which no player in the room made a
-    jump, whatever the computer jumpers did, the break waits for the leader's start, no time is shown and the room ends by its idle limit as in the
-    lobby; the lead does not pass for idleness in a break. In the lobby and after the end: when at least one other
-    player is connected and all the others have been ready for 60 s, the lead passes for good to the next one. `ready`
-    therefore also works after the end. Any act of the leader starts the 60 s again. When the leader opens the choice
-    of hills and while they tick hills, which are sent only once chosen, the game sends the room's current choice
-    again, at most once in 20 s, and that counts as an act.
+    jump, whatever the computer jumpers did, the break waits for the leader's start, no time is shown and the room ends
+    by its idle limit as in the lobby. In that break, when the leader is connected but has done nothing for 5 minutes
+    and at least one other player is connected, the lead passes for good to the next one, ready or not. The 5 minutes
+    count from the end of the hill, and start anew when the first player comes to a leader who was alone there. A break
+    with a running time never passes the lead. In the lobby and after the end: when at least one other player is
+    connected and all the others have been ready for 60 s, the lead passes for good to the next one. `ready` therefore
+    also works after the end. The next one is the connected player who stands after the leader in the order the players
+    came in, going round to the first, so every player gets a turn. Any act of the leader starts the 60 s, or the
+    5 minutes, again. A lead that passes for idleness is no activity: a room where nobody does anything still ends.
+    When the leader opens the choice of hills and while they tick hills, which are sent only once chosen, the game sends
+    the room's current choice again, at most once in 20 s, and that counts as an act.
   - Nobody is connected: the lead stays; whoever returns first leads when the leader's 30 s are over. When the last
     player leaves by themselves, the room ends at once.
   - A new leader takes over everything, bans and the code included, and their own silence is lifted. A stand-in who
@@ -71,7 +76,8 @@ The numbers are in `src/multiplayer/room-rules.ts`.
   opens the next hill, on which everybody in the room takes part from its first round. After the last hill the series
   is finished, and `rematch` starts over with empty results.
 - The leader may put computer jumpers in the free places, in the lobby: at one of the levels of the individual
-  competition or at random ones. A new room has none, and a `rematch` keeps the setting. As a hill opens, each free
+  competition or at random ones. The maker of a room may choose them as it is made; without that a new room has none.
+  A `rematch` keeps the setting. As a hill opens, each free
   place goes to a computer jumper of the game's list who is not in the field yet, so people and computer jumpers are
   never more than the places. Their talents stay for the series; their form is drawn anew for each hill. They stand
   in the tables and in the cup classification with the players and can win. A computer jumper never leads, is never
@@ -196,7 +202,7 @@ The numbers are in `src/multiplayer/room-rules.ts`.
 | `GET /api/rooms/<code>` with `Upgrade: websocket` | joins a hidden or closed room, or an open room, by its code |
 | `GET /api/rooms/<list id>` with `Upgrade: websocket` | joins an open room from the list; refused for hidden and closed rooms |
 
-`POST /api/rooms` takes an optional JSON body: `{ "hillId": "<id>", "access": "hidden" | "closed" | "open", "name": "<name>", "places": <2..16> }`; without fields it uses the first hill of the game, `hidden`, no name and 8 places. Only a hill the server can compute (`challengeHill`) is accepted, as in `settings`; an unknown one is refused as `badHill`. Anything but the three access words is refused as `badRequest`. The body is read through the bounded reader shared with the challenge, at most about 1 kB here, and refused as `tooLarge` (413) when it is longer, also when it arrives in pieces without a length.
+`POST /api/rooms` takes an optional JSON body: `{ "hillId": "<id>", "access": "hidden" | "closed" | "open", "name": "<name>", "places": <2..16>, "computerLevel": <0..5> | null }`; without fields it uses the first hill of the game, `hidden`, no name, 8 places and no computer jumpers. `computerLevel` takes the values of the level in `computers` (5 is a random level); anything else is `badRequest` and makes no room. Only a hill the server can compute (`challengeHill`) is accepted, as in `settings`; an unknown one is refused as `badHill`. Anything but the three access words is refused as `badRequest`. The body is read through the bounded reader shared with the challenge, at most about 1 kB here, and refused as `tooLarge` (413) when it is longer, also when it arrives in pieces without a length.
 
 The list object is changed by one operation only: `settle(want, nowMs)`. `want` says everything the list should know of one room: its id, its code candidates in order of preference, its owner or null, its listed row or null; or that the room is gone. In one synchronous commit it makes the list say exactly that: one active claim of the room with the code in force (the room's own retired claim of it becomes active again, and its other active claim is retired), the owner, and the row replaced or absent; for a room that is gone, no active claim and no row. It is idempotent: when the list already says it, it writes nothing. The answer tells the code in force, or why not: `taken` when no candidate is free, `listFull` when a new row would pass 500 rows, or `ownerBusy` when a key's earlier room still lives (only for a room the list does not know yet). A refusal writes nothing. The calls of one room come one at a time, so the last one holds, whatever its revision. A row that would be dropped at once, because nobody has joined its room in time, counts as no row. The time of a row is the one the room stored (`listedReportedAtMs`), so a renewal is a difference and a repeat writes no row. The room's state is the truth; the list follows it and nothing else repairs the list.
 

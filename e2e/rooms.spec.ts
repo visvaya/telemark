@@ -105,6 +105,25 @@ test("the list shows rooms, the empty state, a failure and asks again only on re
   await expect(page.locator(".rooms-list-row")).toHaveCount(3);
 });
 
+test("the fields of a new room end where the line under the header does on a 320 px phone", async ({
+  page,
+  traits,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await serveRooms(page, roomWorld({ listMode: "empty" }));
+  await openRooms(page, traits);
+  await press(button(page, pl.rooms.mode.make), traits);
+  await expect(heading(page, pl.rooms.make.subtitle, 2)).toBeVisible();
+  const ruleRight = await page
+    .locator(".rule")
+    .first()
+    .evaluate((rule) => rule.getBoundingClientRect().right);
+  for (const name of [pl.rooms.yourName, pl.rooms.make.roomName]) {
+    const box = await page.getByRole("textbox", { name }).boundingBox();
+    expect(Math.abs((box === null ? Number.NaN : box.x + box.width) - ruleRight), name).toBeLessThanOrEqual(1);
+  }
+});
+
 test("making a room saves the shared name, sends its settings and shares the current link", async ({
   page,
   traits,
@@ -124,7 +143,10 @@ test("making a room saves the shared name, sends its settings and shares the cur
   await expect(page.locator(".rooms-stepper-row .stepper-value")).toHaveText("9");
   await press(button(page, pl.rooms.make.submit), traits);
   await expect(page.locator(".rooms-code")).toHaveText("EN4FR7");
-  expect(world.makeRequests).toEqual([{ hillId: "own-3", access: "open", name: "Piątek", places: 9 }]);
+  expect(world.makeRequests).toEqual([
+    { hillId: "own-3", access: "open", name: "Piątek", places: 9, computerLevel: null },
+  ]);
+  await expect(page.locator(".rooms-readonly-row", { hasText: pl.rooms.computers.label })).toHaveCount(0);
   const stored = await page.evaluate(() => localStorage.getItem("telemark.challenge"));
   expect(JSON.parse(stored ?? "{}")).toMatchObject({ name: "Jussi" });
   await expectAxe(page, "the room as leader");
@@ -154,6 +176,23 @@ test("making a room saves the shared name, sends its settings and shares the cur
   await press(button(page, new RegExp(`^${pl.rooms.room.start}`)), traits);
   await expect(page.locator(".game")).toBeVisible();
   expect(world.messages.some(({ message }) => message["type"] === "start")).toBe(true);
+});
+
+test("a room made with computer jumpers has them from the start", async ({ page, traits }) => {
+  const world = roomWorld({ listMode: "empty" });
+  await serveRooms(page, world);
+  await openRooms(page, traits);
+  await press(button(page, pl.rooms.mode.make), traits);
+  const rivals = page.getByRole("combobox", { name: pl.rooms.computers.label });
+  await expect(rivals).toHaveValue("off");
+  await rivals.selectOption("2");
+  await page.getByRole("textbox", { name: pl.rooms.yourName }).fill("Jussi");
+  await press(button(page, pl.rooms.make.submit), traits);
+  await expect(page.locator(".rooms-code")).toBeVisible();
+  expect(world.makeRequests).toEqual([expect.objectContaining({ computerLevel: 2 })]);
+  await expect(page.locator(".rooms-readonly-row", { hasText: pl.rooms.computers.label })).toContainText(
+    pl.competition.levels[2],
+  );
 });
 
 test("a held Enter on the button that opens a new room does not also make one", async ({ page, traits }) => {

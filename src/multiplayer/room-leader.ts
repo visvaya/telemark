@@ -11,6 +11,12 @@ const earliestConnected = (players: readonly RoomPlayer[], except: string | null
 const earliestAny = (players: readonly RoomPlayer[], except: string | null = null): RoomPlayer | null =>
   players.filter((player) => player.id !== except).toSorted(byJoin)[0] ?? null;
 
+/** The connected player after `id` in the order of the players, going round; null when there is no other. */
+const nextConnected = (players: readonly RoomPlayer[], id: string | null): RoomPlayer | null => {
+  const at = players.findIndex((player) => player.id === id);
+  return [...players.slice(at + 1), ...players.slice(0, at)].find((player) => player.connected) ?? null;
+};
+
 /** The next leader when the leader leaves for good: the earliest connected, else the earliest left. */
 export function successorOf(players: readonly RoomPlayer[]): RoomPlayer | null {
   return earliestConnected(players) ?? earliestAny(players);
@@ -55,18 +61,23 @@ function dropOldClaims(state: RoomState, nowMs: number): RoomState {
   return kept.length === state.reclaims.length ? state : { ...state, reclaims: kept };
 }
 
-/** When the idle leader's lead passes in the lobby or after the end; null when no such countdown runs. */
+/**
+ * When the idle leader's lead passes: in the lobby or after the end with the others ready, and in a break that has no
+ * countdown, which only the leader can end. Null when no such countdown runs.
+ */
 export function passLeaderAt(state: RoomState): number | null {
-  if (state.phase !== "lobby" && state.phase !== "finished") return null;
+  if (state.phase === "round" || (state.phase === "between" && state.nextRoundAtMs !== null)) return null;
   const leader = leaderOf(state);
   if (leader?.connected !== true) return null;
   const others = state.players.filter((player) => player.id !== state.hostId && player.connected);
-  if (others.length === 0 || others.some((player) => !player.ready || player.readyAtMs === null)) return null;
+  if (others.length === 0) return null;
+  if (state.phase === "between") return state.leaderActAtMs + ROOM.LEADER_IDLE_BREAK_MS;
+  if (others.some((player) => !player.ready || player.readyAtMs === null)) return null;
   const since = Math.max(state.leaderActAtMs, ...others.map((player) => player.readyAtMs ?? state.leaderActAtMs));
   return since + ROOM.LEADER_PASS_MS;
 }
 
-/** Checks the lost leader's thirty seconds and the idle leader's sixty seconds, changing the lead as they say. */
+/** Checks the lost leader's thirty seconds and the idle leader's countdown, changing the lead as they say. */
 export function normalizeLeadership(state: RoomState, nowMs: number): RoomState {
   let next = dropOldClaims(state, nowMs);
   const leader = leaderOf(next);
@@ -86,7 +97,7 @@ export function normalizeLeadership(state: RoomState, nowMs: number): RoomState 
   }
   const pass = passLeaderAt(next);
   if (pass !== null && nowMs >= pass) {
-    const candidate = earliestConnected(next.players, next.hostId);
+    const candidate = nextConnected(next.players, next.hostId);
     if (candidate !== null) next = withLeader(next, candidate.id, nowMs, { clearClaims: true });
   }
   return next;

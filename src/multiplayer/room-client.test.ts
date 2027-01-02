@@ -10,6 +10,7 @@ const ROOM_TO_MAKE: RoomToMake = {
   access: "closed",
   name: "Ski",
   places: 6,
+  computerLevel: 3,
   key: KEY,
 };
 const ROOM: ListedRoomView = {
@@ -43,7 +44,9 @@ describe("the requests of a room", () => {
       "Content-Type": "application/json",
       Authorization: `Bearer ${KEY}`,
     });
-    expect(init?.body).toBe(JSON.stringify({ hillId: "own-15", access: "closed", name: "Ski", places: 6 }));
+    expect(init?.body).toBe(
+      JSON.stringify({ hillId: "own-15", access: "closed", name: "Ski", places: 6, computerLevel: 3 }),
+    );
     expect(sent[0]?.url).not.toContain(KEY);
     expect(init?.body).not.toContain(KEY);
   });

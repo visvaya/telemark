@@ -1,4 +1,5 @@
 // The room world of the browser tests: rooms, sockets, requests and the helpers that drive a fake room.
+import { levelOf } from "../../src/game/competition-common";
 import type { Page, Route, WebSocketRoute } from "@playwright/test";
 import { CHALLENGE_ERRORS } from "../../src/challenge/protocol";
 import type { ListedRoomView } from "../../src/multiplayer/room-list";
@@ -18,6 +19,7 @@ interface WorldState {
     access?: string | undefined;
     name?: string | undefined;
     places?: number | undefined;
+    computerLevel?: unknown;
   }[];
   makeError: keyof typeof CHALLENGE_ERRORS | null;
   chatRefusal: "chatTooFast" | "chatOff" | "silenced" | "badText" | null;
@@ -109,6 +111,7 @@ const worldMethods: Omit<RoomsWorld, keyof WorldState> & ThisType<RoomsWorld> = 
       access: typeof fields["access"] === "string" ? fields["access"] : undefined,
       name: typeof fields["name"] === "string" ? fields["name"] : undefined,
       places: typeof fields["places"] === "number" ? fields["places"] : undefined,
+      computerLevel: fields["computerLevel"],
     };
     this.makeRequests.push(picked);
     if (this.makeError !== null) {
@@ -126,6 +129,7 @@ const worldMethods: Omit<RoomsWorld, keyof WorldState> & ThisType<RoomsWorld> = 
       name: picked.name ?? null,
       hillId: picked.hillId ?? "own-3",
       places: picked.places ?? 8,
+      computerLevel: levelOf(picked.computerLevel) ?? null,
     });
     await route.fulfill({ status: 200, json: { code: room.code, id: room.id } });
   },

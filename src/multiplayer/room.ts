@@ -140,7 +140,7 @@ export interface RoomState {
   leaderTakeoverAtMs: number | null;
   /** Former leaders who may take the lead back within their five minutes. */
   reclaims: readonly LeaderClaim[];
-  /** The last act of the leader, which restarts the sixty seconds. */
+  /** The last act of the leader, or the end of a round when that came later: an idle leader's countdown starts here. */
   leaderActAtMs: number;
   /** Between the rounds: when the next one starts by itself; null otherwise. */
   nextRoundAtMs: number | null;
@@ -256,6 +256,7 @@ export interface RoomOptions {
   access?: RoomAccess;
   name?: string | null;
   places: number;
+  computerLevel?: CpuLevelSetting | null;
   networkKey: string;
   owner?: string | null;
 }
@@ -297,7 +298,7 @@ export function createRoom(code: string, hillId: string, nowMs: number, options:
     lastActivityMs: nowMs,
     nextPlayerNumber: 1,
     players: [],
-    computerLevel: null,
+    computerLevel: options.computerLevel ?? null,
     computers: [],
     bans: [],
     seen: [],
@@ -469,6 +470,12 @@ function newHello(state: RoomState, info: HelloInfo, nowMs: number): RoomDecisio
 const admitsNow = (state: RoomState, cameBy: string): boolean =>
   isRoomId(cameBy) ? state.access === "open" : cameBy === state.code;
 
+/** Whether a break that only the leader can end has nobody but the leader waiting in it. */
+const nobodyWaits = (state: RoomState): boolean =>
+  state.phase === "between" &&
+  state.nextRoundAtMs === null &&
+  !state.players.some((player) => player.connected && player.id !== state.hostId);
+
 function hello(state: RoomState, event: Extract<RoomEvent, { type: "hello" }>, deps: RoomDeps): RoomDecision {
   const { nowMs } = deps;
   const name = cleanTeamName(event.name);
@@ -479,7 +486,10 @@ function hello(state: RoomState, event: Extract<RoomEvent, { type: "hello" }>, d
   if (isNew && event.cameBy !== undefined && !admitsNow(state, event.cameBy)) return refuse(state, "notFound");
   if (isBannedKey(state, info.id) || isBannedNetwork(state, info.id, info.network)) return refuse(state, "banned");
   // A hold that has run out ends the round before the lost player is back in it.
-  return isNew ? newHello(state, info, nowMs) : returningHello(finishRoundIfDone(state, nowMs), info, nowMs);
+  const entered = isNew ? newHello(state, info, nowMs) : returningHello(finishRoundIfDone(state, nowMs), info, nowMs);
+  // The leader is idle only while somebody waits: the five minutes start when the first one comes.
+  if (!nobodyWaits(state) || entered.state === state) return entered;
+  return { ...entered, state: { ...entered.state, leaderActAtMs: nowMs } };
 }
 
 /** Whether a message is of a hill the room has left behind. */

@@ -424,7 +424,8 @@
   .contest-table th,
   .contest-table td {
     height: 40px;
-    padding-right: 16px;
+    /* A row of two lines, a name or a fall under its distance, keeps clear of the lines around it. */
+    padding: 4px 16px 4px 0;
   }
 
   .contest-table tr > :last-child {
@@ -450,6 +451,12 @@
     display: block;
   }
 
+  /* A name that is a button is high enough by itself, so its row takes no padding around it. */
+  .contest-table button {
+    margin: -4px 0;
+    padding: 4px 0;
+  }
+
   .contest-team-toggle {
     align-items: center;
   }
@@ -459,14 +466,10 @@
   }
 }
 
-/* The narrowest computer window has no room for two falls beside their distances, so the word goes under. */
-@media (min-width: 1100px) and (max-width: 1279px) {
+/* Below this width two falls beside their distances can leave a name no room, so the word may go under. */
+@media (min-width: 1100px) and (max-width: 1599px) {
   .contest-table.rounds-2 .contest-jump {
     white-space: normal;
-  }
-
-  .contest-table.rounds-2 .contest-distance {
-    white-space: nowrap;
   }
 }
 

@@ -397,7 +397,7 @@ function parsePlacesMessage(message: object): PlacesMessage | null {
 }
 
 /** A level of computer jumpers or none; undefined for anything else. */
-const computerLevelOf = (v: unknown): CpuLevelSetting | null | undefined => (v === null ? null : levelOf(v));
+export const computerLevelOf = (v: unknown): CpuLevelSetting | null | undefined => (v === null ? null : levelOf(v));
 
 function parseComputersMessage(message: object): ComputersMessage | null {
   if (!onlyKeys(message, ["type", "level"])) return null;

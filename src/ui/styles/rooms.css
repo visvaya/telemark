@@ -216,6 +216,9 @@
   .screen-frame .rooms-list-row {
     column-gap: 20px;
   }
+  .screen-frame .rooms-form .contest-name-input {
+    width: 100%;
+  }
 }
 .rooms-layout {
   display: flex;

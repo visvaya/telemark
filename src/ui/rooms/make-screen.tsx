@@ -1,10 +1,12 @@
 import { useId, useRef, useState, type SubmitEvent } from "react";
+import type { CpuLevelSetting } from "../../game/competition";
 import { ROOM, type RoomAccess } from "../../multiplayer/room-rules";
 import { ROOMS_TEXT, UI_TEXT } from "../../text/ui-text";
 import { ScreenFrame } from "../screen-frame";
 import { useEntryFocus } from "../use-entry-focus";
 import { useOnScreen } from "../use-on-screen";
 import { AccessChoice } from "./access-choice";
+import { ComputerLevelRow } from "./computer-level-row";
 import { FormProblem, PlayerNameField } from "./form-parts";
 import { useNameField } from "./use-form-problem";
 import { readRoomName } from "./names";
@@ -16,6 +18,7 @@ export interface MakeFields {
   readonly roomName: string | null;
   readonly access: RoomAccess;
   readonly places: number;
+  readonly computerLevel: CpuLevelSetting | null;
 }
 
 interface Props {
@@ -27,7 +30,7 @@ interface Props {
   focusOnEntry: boolean;
 }
 
-/** The form of a new room: the player's name, its optional name, who may enter and how many places. */
+/** The form of a new room: the player's name, its optional name, who may enter, places and computer jumpers. */
 export function MakeScreen({ savedName, initialAccess, onMake, onBack, focusOnEntry }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const roomNameRef = useRef<HTMLInputElement>(null);
@@ -45,6 +48,7 @@ export function MakeScreen({ savedName, initialAccess, onMake, onBack, focusOnEn
   };
   const [access, setAccess] = useState<RoomAccess>(initialAccess);
   const [places, setPlaces] = useState<number>(ROOM.DEFAULT_PLACES);
+  const [computerLevel, setComputerLevel] = useState<CpuLevelSetting | null>(null);
   const [busy, setBusy] = useState(false);
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
@@ -58,7 +62,7 @@ export function MakeScreen({ savedName, initialAccess, onMake, onBack, focusOnEn
       return;
     }
     setBusy(true);
-    const failure = await onMake({ name: checked, roomName: readName.name, access, places });
+    const failure = await onMake({ name: checked, roomName: readName.name, access, places, computerLevel });
     if (!onScreen.current) return;
     setBusy(false);
     if (failure !== null) say(failure);
@@ -105,6 +109,7 @@ export function MakeScreen({ savedName, initialAccess, onMake, onBack, focusOnEn
           max={ROOM.MAX_PLAYERS}
           onStep={(by) => setPlaces((now) => Math.min(ROOM.MAX_PLAYERS, Math.max(ROOM.MIN_PLACES, now + by)))}
         />
+        <ComputerLevelRow level={computerLevel} onChange={setComputerLevel} />
         <FormProblem id={problemId} text={problemText} noteRef={problemRef} role="status" />
         <div className="rooms-actions">
           <button type="button" className="row pixel-button" onClick={onBack}>

@@ -1,10 +1,12 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { MAX_TEAM_NAME_CHARS } from "../src/game/team-competition";
+import { LANGUAGE_IDS, type LanguageId } from "../src/text/language";
 import { ROOM } from "../src/multiplayer/room-rules";
 import { press } from "./support/app";
 import { CATALOGS } from "./support/catalogs";
 import { expect, test } from "./support/fixtures";
 import { layoutProblems } from "./support/layout-audit";
-import { button, expectFits, heading, joinAsOwn, ownStageRoom, pl, seat } from "./support/rooms-app";
+import { button, expectFits, heading, joinAsOwn, OWN_PLAYER_ID, ownStageRoom, pl, seat } from "./support/rooms-app";
 import {
   addRoom,
   finishRound,
@@ -315,14 +317,138 @@ test("the next round starts by itself when the wait is over", async ({ page, tra
   await expect.poll(() => [room.phase, room.round]).toEqual(["round", 2]);
 });
 
-for (const language of ["pl", "de"] as const) {
-  test.describe(`the table on a 320 px phone in ${language}`, () => {
-    test.use({ locale: language === "pl" ? "pl-PL" : "de-DE" });
+/** Whether `first` is read and seen before `then`. */
+const isAbove = async (first: Locator, then: Locator): Promise<boolean> => {
+  const [top, bottom, later] = [await first.boundingBox(), await then.boundingBox(), await then.elementHandle()];
+  if (top === null || bottom === null) return false;
+  const inOrder = await first.evaluate(
+    (element, other) => (element.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+    later,
+  );
+  return inOrder && top.y + top.height <= bottom.y;
+};
 
-    test("fits with a long name, the leader and falls in both rounds", async ({ page, traits }) => {
+const FINISHED_BOTS = ["Ola", "Hania", "Ewa", "Iga", "Lena"];
+/** The two phones held upright that the end of a contest is measured on. */
+const PHONES = [
+  [390, 844],
+  [320, 640],
+] as const;
+
+for (const [width, height] of PHONES) {
+  test(`at ${width} px the leader's rematch and the count stand above the results`, async ({ page, traits }) => {
+    await page.setViewportSize({ width, height });
+    const world = roomWorld({ bots: FINISHED_BOTS });
+    ownStageRoom(world, { phase: "finished", ownScores: [{ distanceM: 90, points: 110, fell: false }, null] });
+    await joinAsOwn(page, traits, "ACDEFG", world);
+    const table = page.getByRole("table").first();
+    const rematch = button(page, pl.rooms.result.rematch);
+    // The leader counts among the ready.
+    const count = page.getByRole("main").getByText(pl.rooms.room.readyCount(1, FINISHED_BOTS.length + 1), {
+      exact: true,
+    });
+    await expect(rematch).toBeVisible();
+    expect(await isAbove(count, table), "the count").toBe(true);
+    expect(await isAbove(rematch, table), "the rematch").toBe(true);
+    const box = await rematch.boundingBox();
+    const bar = await page.locator(".screen-bar").boundingBox();
+    expect(box === null || bar === null ? Number.NaN : box.y + box.height, "no scrolling").toBeLessThanOrEqual(
+      bar?.y ?? Number.NaN,
+    );
+    expect(await isAbove(table, button(page, pl.rooms.room.settings)), "the settings").toBe(true);
+    expect(await isAbove(table, button(page, pl.rooms.room.leave)), "leaving").toBe(true);
+    await expectFits(page, "the end of the contest on a phone");
+  });
+
+  test(`at ${width} px another player's ready check stands above the results of several hills`, async ({
+    page,
+    traits,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const host = seat({ id: "p-host", key: "host-key", name: "Ola", host: true });
+    const world = roomWorld();
+    addRoom(world, {
+      code: "ACDEFG",
+      access: "hidden",
+      hillIds: ["own-3", "own-15"],
+      phase: "finished",
+      round: 4,
+      hostId: host.id,
+      players: [host, seat({ id: OWN_PLAYER_ID, key: "k".repeat(43), name: "Jussi" })],
+    });
+    await joinAsOwn(page, traits, "ACDEFG", world, "Jussi", pl, page.getByRole("table").first());
+    await expect(page.getByRole("table")).toHaveCount(2);
+    const first = page.getByRole("table").first();
+    const check = page.getByRole("checkbox", { name: pl.rooms.room.readyCheck });
+    expect(await isAbove(page.getByText(pl.rooms.result.rematchByLeader), first), "the note").toBe(true);
+    expect(await isAbove(check, first), "the ready check").toBe(true);
+    expect(await isAbove(page.getByRole("table").last(), button(page, pl.rooms.room.leave)), "leaving").toBe(true);
+    await expectFits(page, "the end of several hills on a phone");
+  });
+}
+
+/** The two widths of a tablet and a computer, where the buttons of a screen stand in a row. */
+const WIDE = [
+  [820, 1180],
+  [1280, 800],
+] as const;
+
+for (const [width, height] of WIDE) {
+  test(`at ${width} px the rematch starts on the left edge of the other buttons`, async ({ page, traits }) => {
+    test.skip(!traits.desktop, "the widths are set by the test");
+    await page.setViewportSize({ width, height });
+    const world = roomWorld({ bots: FINISHED_BOTS });
+    ownStageRoom(world, { phase: "finished", ownScores: [{ distanceM: 90, points: 110, fell: false }, null] });
+    await joinAsOwn(page, traits, "ACDEFG", world);
+    const left = async (name: string) => (await button(page, name).boundingBox())?.x ?? Number.NaN;
+    expect(Math.abs((await left(pl.rooms.result.rematch)) - (await left(pl.rooms.room.settings)))).toBeLessThanOrEqual(
+      1,
+    );
+  });
+}
+
+test("rows of one line in the table of a room stay low on a computer", async ({ page, traits }) => {
+  test.skip(!traits.desktop, "the width is set by the test");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const world = roomWorld({ bots: FINISHED_BOTS });
+  ownStageRoom(world, { phase: "finished", ownScores: [{ distanceM: 90, points: 110, fell: false }, null] });
+  await joinAsOwn(page, traits, "ACDEFG", world);
+  const rows = page.locator(".contest-table tbody tr").filter({ has: page.locator(".rooms-table-open") });
+  await expect(rows.first()).toBeVisible();
+  const heights = await rows.evaluateAll((all) => all.map((row) => row.getBoundingClientRect().height));
+  expect(Math.max(...heights)).toBeLessThanOrEqual(46);
+});
+
+/** The browser locale of each language and its word for the room, which the words for the leader must name. */
+const ROOM_WORDS: Readonly<Record<LanguageId, readonly [locale: string, word: string]>> = {
+  pl: ["pl-PL", "pokój"],
+  en: ["en-GB", "room"],
+  de: ["de-DE", "Raum"],
+  nb: ["nb-NO", "rommet"],
+  sl: ["sl-SI", "sobo"],
+  fi: ["fi-FI", "huonetta"],
+  fr: ["fr-FR", "salon"],
+  ja: ["ja-JP", "ルーム"],
+  cs: ["cs-CZ", "místnost"],
+  sk: ["sk-SK", "miestnosť"],
+};
+
+const SOFT_HYPHEN = String.fromCodePoint(0xad);
+
+for (const language of LANGUAGE_IDS) {
+  const [locale, word] = ROOM_WORDS[language];
+  test.describe(`the leader on a 320 px phone in ${language}`, () => {
+    test.use({ locale });
+
+    test("is said to lead the room, in the table and the lobby, with a name of the most letters", async ({
+      page,
+      traits,
+    }) => {
       const t = CATALOGS[language].rooms;
       await page.setViewportSize({ width: 320, height: 640 });
-      const longName = "Konstantynopolitańczykowianeczka";
+      const longName = "W".repeat(MAX_TEAM_NAME_CHARS);
+      const leads = t.room.host(longName);
+      expect(leads.replaceAll(SOFT_HYPHEN, "")).toContain(word);
       const world = roomWorld();
       const room = addRoom(world, {
         code: "ACDEFG",
@@ -351,10 +477,13 @@ for (const language of ["pl", "de"] as const) {
       await press(button(page, t.join.submit), traits);
       const table = page.getByRole("table", { name: t.result.note });
       await expect(table).toBeVisible();
-      await expect(table).toContainText(longName);
-      await expect(table).toContainText(t.room.host(longName));
+      await expect(table).toContainText(leads);
       expect(await layoutProblems(page)).toEqual([]);
-      expect(room.players.some((player) => player.name === longName)).toBe(true);
+
+      room.command("host-key", { type: "rematch" });
+      await expect(page.locator(".rooms-code")).toBeVisible();
+      await expect(page.getByText(leads)).toBeVisible();
+      expect(await layoutProblems(page)).toEqual([]);
     });
   });
 }

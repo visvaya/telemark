@@ -255,6 +255,15 @@ describe("characters the font draws", () => {
   });
 });
 
+describe("signs of the interface", () => {
+  // A name two players share gets a number behind this sign; a name itself may not hold it.
+  it("draws the number sign with a glyph of its own that names may not keep", () => {
+    expect(fontCharacters()).toContain("#");
+    expect(glyphPixels("#")).not.toEqual(glyphPixels("?"));
+    expect(fontDraws("#")).toBe(false);
+  });
+});
+
 describe("wide glyphs given to the font", () => {
   /** Made-up glyphs in the table's form: seven rows from the cap height, the left pixel the top bit of each byte. */
   const HIRAGANA_A = String.fromCodePoint(0x3042);
