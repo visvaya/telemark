@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { RoomView } from "../../multiplayer/room-protocol";
 import { roundOnHill } from "../../multiplayer/room-schedule";
 import { ROOMS_TEXT, UI_TEXT } from "../../text/ui-text";
@@ -143,10 +144,10 @@ export function BetweenStage({ view, results, folds, onOpenPlayer }: FoldedStage
 }
 
 /**
- * The end of the contest: the winners and the table of both jumps with their sum. After several competitions the
- * winners of the cup lead, with the classification and then the last hill.
+ * The end of the contest: the winners, the way to another contest and the table of both jumps with their sum. After
+ * several competitions the winners of the cup lead, with the classification and then the last hill.
  */
-export function FinishedStage({ view, results, folds, onOpenPlayer }: FoldedStageProps) {
+export function FinishedStage({ view, results, folds, onOpenPlayer, rematch }: FinishedStageProps) {
   const total = competitionsOf(view);
   const winners = winnersOf(view);
   const winnerNames = <NameWords text={winners.join(UI_TEXT.punctuation.list)} />;
@@ -169,6 +170,7 @@ export function FinishedStage({ view, results, folds, onOpenPlayer }: FoldedStag
           {winners.length === 0 ? ROOMS_TEXT.result.noWinner : winnerNames}
         </h2>
       </div>
+      {rematch}
       {total > 1 ? (
         <>
           <CupSection view={view} folds={folds} onOpenPlayer={onOpenPlayer} second={false} />
@@ -183,6 +185,47 @@ export function FinishedStage({ view, results, folds, onOpenPlayer }: FoldedStag
   );
 }
 
+type FinishedStageProps = FoldedStageProps & {
+  /** The actions for another contest, which stand above the tables so that no phone has to scroll to them. */
+  rematch: ReactNode;
+};
+
+interface RematchProps {
+  leader: boolean;
+  live: boolean;
+  onRematch: () => void;
+  onReady: (ready: boolean) => void;
+  ownReady: boolean;
+  ready: { readonly ready: number; readonly total: number };
+}
+
+/** The leader's rematch with the count of the ready; for everyone else who may start it and their ready check. */
+export function RematchActions({ leader, live, onRematch, onReady, ownReady, ready }: RematchProps) {
+  return (
+    <div className="rooms-room-actions rooms-stage-actions">
+      {leader ? (
+        <>
+          <p className="note">{ROOMS_TEXT.room.readyCount(ready.ready, ready.total)}</p>
+          <button type="button" className="row pixel-button main-action" aria-disabled={!live} onClick={onRematch}>
+            {ROOMS_TEXT.result.rematch}
+          </button>
+        </>
+      ) : (
+        <>
+          <p className="note">{ROOMS_TEXT.result.rematchByLeader}</p>
+          <Check
+            label={ROOMS_TEXT.room.readyCheck}
+            checked={ownReady}
+            onChange={(on) => {
+              if (live) onReady(on);
+            }}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
 interface ActionsProps {
   leader: boolean;
   live: boolean;
@@ -190,69 +233,33 @@ interface ActionsProps {
   onOpenSettings: () => void;
   onLeave: () => void;
   onStart: () => void;
-  onRematch: () => void;
-  onReady: (ready: boolean) => void;
   /** What the leader's button between the rounds or the hills says. */
   nextLabel: string;
-  ownReady: boolean;
-  ready: { readonly ready: number; readonly total: number };
 }
 
-/** The ready check of a player who does not lead, and the count the leader sees at the end of the contest. */
-function StageReady({ leader, phase, live, ownReady, ready, onReady }: ActionsProps) {
-  if (phase !== "finished") return null;
-  if (leader) {
-    return <p className="note">{ROOMS_TEXT.room.readyCount(ready.ready, ready.total)}</p>;
-  }
+/** The actions under the table: the leader's next round and settings, and leaving for everyone. */
+export function StageActions({ leader, live, phase, onOpenSettings, onLeave, onStart, nextLabel }: ActionsProps) {
   return (
-    <Check
-      label={ROOMS_TEXT.room.readyCheck}
-      checked={ownReady}
-      onChange={(on) => {
-        if (live) onReady(on);
-      }}
-    />
-  );
-}
-
-/** The actions under the table: the leader's next round or rematch, settings, and leaving for everyone else too. */
-export function StageActions(props: ActionsProps) {
-  const { leader, live, phase, onOpenSettings, onLeave, onStart, onRematch } = props;
-  return (
-    <>
-      <StageReady {...props} />
-      <div className="rooms-room-actions rooms-stage-actions">
-        {leader && phase === "between" && (
-          <button
-            key="next"
-            type="button"
-            className="row pixel-button main-action"
-            aria-disabled={!live}
-            onClick={onStart}
-          >
-            {props.nextLabel}
-          </button>
-        )}
-        {leader && phase === "finished" && (
-          <button
-            key="rematch"
-            type="button"
-            className="row pixel-button main-action"
-            aria-disabled={!live}
-            onClick={onRematch}
-          >
-            {ROOMS_TEXT.result.rematch}
-          </button>
-        )}
-        {leader && (
-          <button key="settings" type="button" className="row pixel-button" onClick={onOpenSettings}>
-            {ROOMS_TEXT.room.settings}
-          </button>
-        )}
-        <button key="leave" type="button" className="row pixel-button" onClick={onLeave}>
-          {ROOMS_TEXT.room.leave}
+    <div className="rooms-room-actions rooms-stage-actions">
+      {leader && phase === "between" && (
+        <button
+          key="next"
+          type="button"
+          className="row pixel-button main-action"
+          aria-disabled={!live}
+          onClick={onStart}
+        >
+          {nextLabel}
         </button>
-      </div>
-    </>
+      )}
+      {leader && (
+        <button key="settings" type="button" className="row pixel-button" onClick={onOpenSettings}>
+          {ROOMS_TEXT.room.settings}
+        </button>
+      )}
+      <button key="leave" type="button" className="row pixel-button" onClick={onLeave}>
+        {ROOMS_TEXT.room.leave}
+      </button>
+    </div>
   );
 }

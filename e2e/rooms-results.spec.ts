@@ -1,10 +1,10 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { ROOM } from "../src/multiplayer/room-rules";
 import { press } from "./support/app";
 import { CATALOGS } from "./support/catalogs";
 import { expect, test } from "./support/fixtures";
 import { layoutProblems } from "./support/layout-audit";
-import { button, expectFits, heading, joinAsOwn, ownStageRoom, pl, seat } from "./support/rooms-app";
+import { button, expectFits, heading, joinAsOwn, OWN_PLAYER_ID, ownStageRoom, pl, seat } from "./support/rooms-app";
 import {
   addRoom,
   finishRound,
@@ -314,6 +314,71 @@ test("the next round starts by itself when the wait is over", async ({ page, tra
   await expect(page.locator(".game canvas")).toBeVisible();
   await expect.poll(() => [room.phase, room.round]).toEqual(["round", 2]);
 });
+
+/** Whether `first` is read and seen before `then`. */
+const isAbove = async (first: Locator, then: Locator): Promise<boolean> => {
+  const [top, bottom, later] = [await first.boundingBox(), await then.boundingBox(), await then.elementHandle()];
+  if (top === null || bottom === null) return false;
+  const inOrder = await first.evaluate(
+    (element, other) => (element.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+    later,
+  );
+  return inOrder && top.y + top.height <= bottom.y;
+};
+
+const FINISHED_BOTS = ["Ola", "Hania", "Ewa", "Iga", "Lena"];
+/** The two phones held upright that the end of a contest is measured on. */
+const PHONES = [
+  [390, 844],
+  [320, 640],
+] as const;
+
+for (const [width, height] of PHONES) {
+  test(`at ${width} px the leader's rematch and the count stand above the results`, async ({ page, traits }) => {
+    await page.setViewportSize({ width, height });
+    const world = roomWorld({ bots: FINISHED_BOTS });
+    ownStageRoom(world, { phase: "finished", ownScores: [{ distanceM: 90, points: 110, fell: false }, null] });
+    await joinAsOwn(page, traits, "ACDEFG", world);
+    const table = page.getByRole("table").first();
+    const rematch = button(page, pl.rooms.result.rematch);
+    // The leader counts among the ready.
+    const count = page.getByRole("main").getByText(pl.rooms.room.readyCount(1, FINISHED_BOTS.length + 1), {
+      exact: true,
+    });
+    await expect(rematch).toBeVisible();
+    expect(await isAbove(count, table), "the count").toBe(true);
+    expect(await isAbove(rematch, table), "the rematch").toBe(true);
+    expect(await isAbove(table, button(page, pl.rooms.room.settings)), "the settings").toBe(true);
+    expect(await isAbove(table, button(page, pl.rooms.room.leave)), "leaving").toBe(true);
+    await expectFits(page, "the end of the contest on a phone");
+  });
+
+  test(`at ${width} px another player's ready check stands above the results of several hills`, async ({
+    page,
+    traits,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const host = seat({ id: "p-host", key: "host-key", name: "Ola", host: true });
+    const world = roomWorld();
+    addRoom(world, {
+      code: "ACDEFG",
+      access: "hidden",
+      hillIds: ["own-3", "own-15"],
+      phase: "finished",
+      round: 4,
+      hostId: host.id,
+      players: [host, seat({ id: OWN_PLAYER_ID, key: "k".repeat(43), name: "Jussi" })],
+    });
+    await joinAsOwn(page, traits, "ACDEFG", world, "Jussi", pl, page.getByRole("table").first());
+    await expect(page.getByRole("table")).toHaveCount(2);
+    const first = page.getByRole("table").first();
+    const check = page.getByRole("checkbox", { name: pl.rooms.room.readyCheck });
+    expect(await isAbove(page.getByText(pl.rooms.result.rematchByLeader), first), "the note").toBe(true);
+    expect(await isAbove(check, first), "the ready check").toBe(true);
+    expect(await isAbove(page.getByRole("table").last(), button(page, pl.rooms.room.leave)), "leaving").toBe(true);
+    await expectFits(page, "the end of several hills on a phone");
+  });
+}
 
 for (const language of ["pl", "de"] as const) {
   test.describe(`the table on a 320 px phone in ${language}`, () => {

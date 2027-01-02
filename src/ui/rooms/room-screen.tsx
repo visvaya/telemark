@@ -35,7 +35,7 @@ import {
 } from "./room-model";
 import { formatDistance } from "../number-text";
 import { longestJumpOf, roomResults, winnersOf, type RoomResults } from "./room-results";
-import { BetweenStage, FinishedStage, StageActions, WaitStage } from "./room-stages";
+import { BetweenStage, FinishedStage, RematchActions, StageActions, WaitStage } from "./room-stages";
 import { isRoomFold, setRoomFold, type RoomFold } from "./rooms-memory";
 import { roomName } from "./room-name";
 
@@ -394,10 +394,24 @@ function StageContent(props: StageProps) {
         <BetweenStage view={view} results={results} folds={folds} onOpenPlayer={props.onOpenPlayer} />
       )}
       {view.phase === "finished" && (
-        <FinishedStage view={view} results={results} folds={folds} onOpenPlayer={props.onOpenPlayer} />
+        <FinishedStage
+          view={view}
+          results={results}
+          folds={folds}
+          onOpenPlayer={props.onOpenPlayer}
+          rematch={
+            <RematchActions
+              leader={leader}
+              live={props.live}
+              onRematch={props.onRematch}
+              onReady={props.onReady}
+              ownReady={props.ownReady}
+              ready={props.ready}
+            />
+          }
+        />
       )}
       {breakNote !== null && <p className="note">{breakNote}</p>}
-      {!leader && view.phase === "finished" && <p className="note">{ROOMS_TEXT.result.rematchByLeader}</p>}
       <StageActions
         leader={leader}
         live={props.live}
@@ -405,10 +419,6 @@ function StageContent(props: StageProps) {
         onOpenSettings={props.onOpenSettings}
         onLeave={props.onLeave}
         onStart={props.onStart}
-        onRematch={props.onRematch}
-        onReady={props.onReady}
-        ownReady={props.ownReady}
-        ready={props.ready}
         nextLabel={nextHill === null ? ROOMS_TEXT.between.next : ROOMS_TEXT.series.nextHill}
       />
     </>
