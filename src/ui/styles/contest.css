@@ -424,7 +424,8 @@
   .contest-table th,
   .contest-table td {
     height: 40px;
-    padding-right: 16px;
+    /* A row of two lines, a name or a fall under its distance, keeps clear of the lines around it. */
+    padding: 4px 16px 4px 0;
   }
 
   .contest-table tr > :last-child {
@@ -445,6 +446,15 @@
     white-space: nowrap;
   }
 
+  /* Two falls beside their distances can leave a name no room: the word goes under where the column is short. */
+  .contest-table.rounds-2 .contest-jump {
+    white-space: normal;
+  }
+
+  .contest-table.rounds-2 .contest-distance {
+    white-space: nowrap;
+  }
+
   /* Two jumps with their points would leave the name no room, so the points stand under each distance. */
   .contest-team-detail-table.rounds-2 .contest-jump-points {
     display: block;
@@ -456,17 +466,6 @@
 
   .contest-team-marker {
     margin-top: 0;
-  }
-}
-
-/* The narrowest computer window has no room for two falls beside their distances, so the word goes under. */
-@media (min-width: 1100px) and (max-width: 1279px) {
-  .contest-table.rounds-2 .contest-jump {
-    white-space: normal;
-  }
-
-  .contest-table.rounds-2 .contest-distance {
-    white-space: nowrap;
   }
 }
 

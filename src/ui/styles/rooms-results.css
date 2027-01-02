@@ -197,6 +197,10 @@
   .settings-group .contest-table.rooms-table th.contest-total {
     width: 1%;
   }
+  /* A room's table has columns of its own, with room for a fall beside its distance. */
+  .contest-table.rooms-table.rounds-2 .contest-jump {
+    white-space: nowrap;
+  }
   /* A unit beside each distance would divide a name of usual length: the headings carry it instead. */
   .contest-table.rooms-table.rounds-2 .contest-unit {
     display: none;
