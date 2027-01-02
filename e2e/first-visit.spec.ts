@@ -159,6 +159,10 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * Raised on 2027-01-01 to 579 800 bytes until the game is stored (579 612 counted by the check of a local build): the
  * result screens of a room with long names, in the rooms entry and its stylesheet; the workflow's build comes to
  * about 579 710.
+ * Raised on 2027-01-02 to 579 900 bytes until the game is stored (579 736 counted by the check of a local build):
+ * computer jumpers while a room is made, the rematch above the results and the longer words for who leads a room, in
+ * the rooms entry and the room catalogs of the ten languages, and the glyph of the number sign; the workflow's build
+ * comes to about 579 840.
  */
 const FIRST_VISIT_BUDGET = {
   FIRST_SCREEN_BYTES: 298_200,
