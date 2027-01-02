@@ -97,7 +97,7 @@ export const rooms: RoomsMessages = {
     connecting: "Povezujem se s sobo…",
     reconnecting: "Ni povezave. Znova se povezujem…",
     reconnected: "Povezava je spet tu.",
-    host: (name) => `${name}, vodi`,
+    host: (name) => `${name}, vodi sobo`,
     endTitle: "Soba je končana",
     unreachableTitle: "Ni povezave s sobo",
     unreachable: "Koda sobe je morda napačna ali pa ni povezave. Lahko poskusiš znova.",

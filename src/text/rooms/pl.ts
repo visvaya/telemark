@@ -87,7 +87,7 @@ export const rooms = {
     connecting: "Łączę z pokojem…",
     reconnecting: "Brak połączenia. Łączę ponownie…",
     reconnected: "Połączenie wróciło.",
-    host: (name: string) => `${name}, pro­wa­dzi`,
+    host: (name: string) => `${name}, pro­wa­dzi po­kój`,
     endTitle: "Koniec pokoju",
     unreachableTitle: "Brak połączenia z pokojem",
     unreachable: "Kod pokoju może być błędny albo może nie być połączenia. Możesz spróbować jeszcze raz.",

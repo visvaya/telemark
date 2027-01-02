@@ -94,7 +94,7 @@ export const rooms: RoomsMessages = {
     connecting: "ルームに接続しています…",
     reconnecting: "接続が切れました。再接続しています…",
     reconnected: "接続が戻りました。",
-    host: (name) => `${name}、リーダー`,
+    host: (name) => `${name}、ルームのリーダー`,
     endTitle: "ルーム終了",
     unreachableTitle: "ルームに接続できません",
     unreachable: "ルームコードが違うか、接続がありません。もう一度試せます。",

@@ -98,7 +98,7 @@ export const rooms: RoomsMessages = {
     connecting: "Verbindung zum Raum…",
     reconnecting: "Keine Verbindung. Verbinde neu…",
     reconnected: "Die Verbindung ist wieder da.",
-    host: (name) => `${name}, leitet`,
+    host: (name) => `${name}, leitet den Raum`,
     endTitle: "Raum beendet",
     unreachableTitle: "Keine Verbindung zum Raum",
     unreachable:

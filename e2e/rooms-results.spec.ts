@@ -1,4 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
+import { MAX_TEAM_NAME_CHARS } from "../src/game/team-competition";
+import { LANGUAGE_IDS, type LanguageId } from "../src/text/language";
 import { ROOM } from "../src/multiplayer/room-rules";
 import { press } from "./support/app";
 import { CATALOGS } from "./support/catalogs";
@@ -380,14 +382,36 @@ for (const [width, height] of PHONES) {
   });
 }
 
-for (const language of ["pl", "de"] as const) {
-  test.describe(`the table on a 320 px phone in ${language}`, () => {
-    test.use({ locale: language === "pl" ? "pl-PL" : "de-DE" });
+/** The browser locale of each language and its word for the room, which the words for the leader must name. */
+const ROOM_WORDS: Readonly<Record<LanguageId, readonly [locale: string, word: string]>> = {
+  pl: ["pl-PL", "pokój"],
+  en: ["en-GB", "room"],
+  de: ["de-DE", "Raum"],
+  nb: ["nb-NO", "rommet"],
+  sl: ["sl-SI", "sobo"],
+  fi: ["fi-FI", "huonetta"],
+  fr: ["fr-FR", "salon"],
+  ja: ["ja-JP", "ルーム"],
+  cs: ["cs-CZ", "místnost"],
+  sk: ["sk-SK", "miestnosť"],
+};
 
-    test("fits with a long name, the leader and falls in both rounds", async ({ page, traits }) => {
+const SOFT_HYPHEN = String.fromCodePoint(0xad);
+
+for (const language of LANGUAGE_IDS) {
+  const [locale, word] = ROOM_WORDS[language];
+  test.describe(`the leader on a 320 px phone in ${language}`, () => {
+    test.use({ locale });
+
+    test("is said to lead the room, in the table and the lobby, with a name of the most letters", async ({
+      page,
+      traits,
+    }) => {
       const t = CATALOGS[language].rooms;
       await page.setViewportSize({ width: 320, height: 640 });
-      const longName = "Konstantynopolitańczykowianeczka";
+      const longName = "W".repeat(MAX_TEAM_NAME_CHARS);
+      const leads = t.room.host(longName);
+      expect(leads.replaceAll(SOFT_HYPHEN, "")).toContain(word);
       const world = roomWorld();
       const room = addRoom(world, {
         code: "ACDEFG",
@@ -416,10 +440,13 @@ for (const language of ["pl", "de"] as const) {
       await press(button(page, t.join.submit), traits);
       const table = page.getByRole("table", { name: t.result.note });
       await expect(table).toBeVisible();
-      await expect(table).toContainText(longName);
-      await expect(table).toContainText(t.room.host(longName));
+      await expect(table).toContainText(leads);
       expect(await layoutProblems(page)).toEqual([]);
-      expect(room.players.some((player) => player.name === longName)).toBe(true);
+
+      room.command("host-key", { type: "rematch" });
+      await expect(page.locator(".rooms-code")).toBeVisible();
+      await expect(page.getByText(leads)).toBeVisible();
+      expect(await layoutProblems(page)).toEqual([]);
     });
   });
 }

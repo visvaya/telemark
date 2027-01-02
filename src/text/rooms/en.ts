@@ -97,7 +97,7 @@ export const rooms: RoomsMessages = {
     connecting: "Connecting to the room…",
     reconnecting: "No connection. Connecting again…",
     reconnected: "Connected again.",
-    host: (name) => `${name}, leads`,
+    host: (name) => `${name}, leads the room`,
     endTitle: "Room ended",
     unreachableTitle: "No connection to the room",
     unreachable: "The room code may be wrong, or there may be no connection. You can try again.",

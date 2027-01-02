@@ -97,7 +97,7 @@ export const rooms: RoomsMessages = {
     connecting: "Pripájam sa k miestnosti…",
     reconnecting: "Bez spojenia. Pripájam sa znova…",
     reconnected: "Spojenie je späť.",
-    host: (name) => `${name}, vedie`,
+    host: (name) => `${name}, vedie miestnosť`,
     endTitle: "Koniec miestnosti",
     unreachableTitle: "Žiadne spojenie s miestnosťou",
     unreachable: "Kód miestnosti môže byť nesprávny alebo chýba pripojenie. Môžeš to skúsiť znova.",

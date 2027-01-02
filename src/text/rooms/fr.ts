@@ -99,7 +99,7 @@ export const rooms: RoomsMessages = {
     connecting: "Connexion au salon…",
     reconnecting: "Plus de connexion. Reconnexion…",
     reconnected: "La connexion est revenue.",
-    host: (name) => `${name}, mène`,
+    host: (name) => `${name}, mène le salon`,
     endTitle: "Salon terminé",
     unreachableTitle: "Pas de connexion au salon",
     unreachable: "Le code du salon est peut-être faux ou il n’y a pas de connexion. Tu peux réessayer.",

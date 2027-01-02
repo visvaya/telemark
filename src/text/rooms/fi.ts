@@ -97,7 +97,7 @@ export const rooms: RoomsMessages = {
     connecting: "Yhdistetään huoneeseen…",
     reconnecting: "Ei yhteyttä. Yhdistetään uudelleen…",
     reconnected: "Yhteys palasi.",
-    host: (name) => `${name}, johtaa`,
+    host: (name) => `${name}, johtaa huonetta`,
     endTitle: "Huone päättyi",
     unreachableTitle: "Ei yhteyttä huoneeseen",
     unreachable: "Huoneen koodi voi olla väärä tai yhteyttä ei ole. Voit yrittää uudelleen.",

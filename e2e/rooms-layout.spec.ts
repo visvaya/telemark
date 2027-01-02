@@ -111,12 +111,15 @@ async function openLobby(page: Page, traits: DeviceTraits): Promise<void> {
   await expect(page.locator(".rooms-players")).toContainText(pl.rooms.state.offline);
 }
 
+/** A name takes two lines at most; after the leader's come the words for leading the room, with a line of their own. */
+const mostLines = (name: string | null) => (name?.endsWith(pl.rooms.room.host("")) === true ? 3 : 2);
+
 /** What is wrong with the lobby's boxes; empty when a player can read it. */
 function lobbyProblems(shown: Awaited<ReturnType<typeof lobby>>, width: number): string[] {
   const off = (a: number, b: number) => Math.abs(a - b) > 1;
   const rows = shown.rows.flatMap((row) =>
     [
-      row.nameLines > 2 && "takes more than two lines",
+      row.nameLines > mostLines(row.name) && "takes too many lines",
       row.stateTop >= row.nameFirstBottom && "has the state under the first line",
       row.nameRight > row.stateLeft + 0.5 && "runs into the state",
       row.stateColour !== shown.greyColour && "has a state that is not grey",
@@ -248,7 +251,7 @@ for (const [width, height] of SIZES) {
     expect(Math.abs(shown.short), seen).toBeLessThanOrEqual(1);
     expect(shown.tight, seen).toEqual([]);
     expect(shown.astray, seen).toEqual([]);
-    for (const { name, lines } of shown.names) expect(lines, `${name}: ${seen}`).toBeLessThanOrEqual(2);
+    for (const { name, lines } of shown.names) expect(lines, `${name}: ${seen}`).toBeLessThanOrEqual(mostLines(name));
     for (const offset of shown.falls) expect(Math.abs(offset), seen).toBeLessThanOrEqual(2);
     expect(shown.winnerGapPx, seen).toBeLessThanOrEqual(4);
     expect(shown.winnerSizePx, seen).toBeGreaterThanOrEqual(40);

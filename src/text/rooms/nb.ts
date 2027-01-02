@@ -97,7 +97,7 @@ export const rooms: RoomsMessages = {
     connecting: "Kobler til rommet…",
     reconnecting: "Ingen forbindelse. Kobler til igjen…",
     reconnected: "Tilkoblingen er tilbake.",
-    host: (name) => `${name}, leder`,
+    host: (name) => `${name}, leder rommet`,
     endTitle: "Rommet er slutt",
     unreachableTitle: "Ingen forbindelse til rommet",
     unreachable: "Romkoden kan være feil, eller det kan mangle forbindelse. Du kan prøve igjen.",
